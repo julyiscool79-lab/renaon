@@ -1,0 +1,1613 @@
+<!DOCTYPE html>
+<html lang="ko" data-wide>
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>불면 수면케어: 밤의 쉼</title>
+<style>
+  /*
+    Look of its own:
+    1) Moonlit bedroom window at 2 AM — deep nocturnal plum-indigo sky, warm candle-gold moon, lilac mist
+    2) Tactile wool blanket with soft amber bedside lamp glow
+    3) Handwritten midnight bedside diary with ink stars
+    Chosen: Moonlit bedroom window — pairs seamlessly with Dr. Kim Ji-yu's Re:Bloom deep plum aesthetic (#4A3E5C)
+    with lights turned down for eyes wide awake at night. Ground: #1B1726 -> #262038.
+  */
+
+  :root {
+    --bg-deep: #171321;
+    --bg-mid: #231D33;
+    --bg-surface: rgba(45, 38, 66, 0.72);
+    --bg-surface-strong: rgba(56, 47, 82, 0.88);
+    --border-soft: rgba(223, 195, 148, 0.16);
+    --border-focus: rgba(223, 195, 148, 0.45);
+    --moon: #F3E6CE;
+    --gold: #DFC394;
+    --lilac: #B9AACF;
+    --text-main: #F4EFE6;
+    --text-sub: #C8BED8;
+    --text-muted: #9A8FAD;
+    --sage: #9AB8A6;
+    --rose: #D9A7AE;
+    --danger: #E28B94;
+    --radius: 20px;
+    --safe-bottom: env(safe-area-inset-bottom, 0px);
+    --nav-h: 72px;
+  }
+
+  * {
+    box-sizing: border-box;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  html, body {
+    margin: 0;
+    padding: 0;
+    min-height: 100%;
+    background: radial-gradient(circle at 50% 8%, #2E2544 0%, #1D172B 45%, #120E1A 100%);
+    color: var(--text-main);
+    font-family: "Pretendard", -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", sans-serif;
+    line-height: 1.55;
+    overflow-x: hidden;
+  }
+
+  /* Subtle stars background */
+  .sky-stars {
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    z-index: 0;
+    background-image:
+      radial-gradient(1.2px 1.2px at 14% 12%, rgba(243,230,206,0.55), transparent),
+      radial-gradient(1px 1px at 28% 26%, rgba(243,230,206,0.35), transparent),
+      radial-gradient(1.5px 1.5px at 76% 18%, rgba(243,230,206,0.5), transparent),
+      radial-gradient(1px 1px at 88% 32%, rgba(185,170,207,0.45), transparent),
+      radial-gradient(1.2px 1.2px at 62% 8%, rgba(243,230,206,0.4), transparent),
+      radial-gradient(1px 1px at 42% 38%, rgba(243,230,206,0.28), transparent),
+      radial-gradient(1.3px 1.3px at 10% 54%, rgba(185,170,207,0.35), transparent),
+      radial-gradient(1px 1px at 84% 62%, rgba(243,230,206,0.3), transparent),
+      radial-gradient(1.2px 1.2px at 22% 76%, rgba(243,230,206,0.28), transparent),
+      radial-gradient(1px 1px at 68% 82%, rgba(185,170,207,0.32), transparent);
+  }
+
+  .app-shell {
+    position: relative;
+    z-index: 1;
+    max-width: 680px;
+    margin: 0 auto;
+    padding: 20px 18px calc(var(--nav-h) + var(--safe-bottom) + 28px);
+    min-width: 0;
+  }
+
+  header.top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 18px;
+  }
+
+  .brand {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+
+  .brand h1 {
+    margin: 0;
+    font-family: "Hahmlet", serif;
+    font-size: 1.55rem;
+    font-weight: 500;
+    letter-spacing: -0.02em;
+    color: var(--moon);
+  }
+
+  .brand p {
+    margin: 0;
+    font-size: 0.86rem;
+    color: var(--text-sub);
+  }
+
+  .clock-pill {
+    font-variant-numeric: tabular-nums;
+    font-size: 0.9rem;
+    color: var(--gold);
+    background: rgba(223, 195, 148, 0.08);
+    border: 1px solid var(--border-soft);
+    border-radius: 999px;
+    padding: 7px 13px;
+    white-space: nowrap;
+  }
+
+  .panel {
+    display: none;
+    animation: fadeIn 280ms ease;
+  }
+  .panel.active {
+    display: block;
+  }
+
+  @keyframes fadeIn {
+    from { opacity: 0; transform: translateY(6px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  .card {
+    background: var(--bg-surface);
+    border: 1px solid var(--border-soft);
+    border-radius: var(--radius);
+    padding: 18px;
+    margin-bottom: 14px;
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+  }
+
+  .card-title {
+    margin: 0 0 6px;
+    font-size: 1.02rem;
+    font-weight: 600;
+    color: var(--moon);
+    font-family: "Hahmlet", serif;
+  }
+
+  .card-sub {
+    margin: 0 0 14px;
+    font-size: 0.88rem;
+    color: var(--text-sub);
+  }
+
+  /* Breathing moon stage */
+  .moon-stage {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 20px 10px 12px;
+    text-align: center;
+  }
+
+  .moon-btn {
+    position: relative;
+    width: 210px;
+    height: 210px;
+    border-radius: 50%;
+    border: none;
+    background: transparent;
+    cursor: pointer;
+    padding: 0;
+    display: grid;
+    place-items: center;
+    touch-action: manipulation;
+  }
+
+  .moon-halo {
+    position: absolute;
+    inset: 0;
+    border-radius: 50%;
+    background: radial-gradient(circle, rgba(243,230,206,0.22) 0%, rgba(185,170,207,0.10) 48%, transparent 72%);
+    transform: scale(0.86);
+    transition: transform 4000ms cubic-bezier(0.37, 0, 0.63, 1), opacity 800ms ease;
+    pointer-events: none;
+  }
+
+  .moon-orb {
+    position: relative;
+    width: 132px;
+    height: 132px;
+    border-radius: 50%;
+    background: radial-gradient(circle at 35% 32%, #FFF7E8 0%, #F1DFBF 48%, #C9AE8A 100%);
+    box-shadow: 0 0 42px rgba(243, 230, 206, 0.32), inset -16px -14px 28px rgba(74, 58, 92, 0.25);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    color: #2A2138;
+    transform: scale(0.92);
+    transition: transform 4000ms cubic-bezier(0.37, 0, 0.63, 1), box-shadow 800ms ease;
+  }
+
+  .moon-btn:active .moon-orb {
+    filter: brightness(0.96);
+  }
+
+  .moon-orb .phase-word {
+    font-family: "Hahmlet", serif;
+    font-size: 1rem;
+    font-weight: 600;
+    line-height: 1.3;
+    padding: 0 12px;
+  }
+
+  .moon-orb .phase-count {
+    font-size: 1.45rem;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    margin-top: 2px;
+    min-height: 1.8rem;
+  }
+
+  .breath-guide-text {
+    margin: 14px 0 4px;
+    font-size: 1rem;
+    color: var(--moon);
+    min-height: 1.55em;
+  }
+
+  .breath-cycles {
+    margin: 0;
+    font-size: 0.85rem;
+    color: var(--text-muted);
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* Segmented choice chips */
+  .chip-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  .chip {
+    min-height: 44px;
+    padding: 0 14px;
+    border-radius: 999px;
+    border: 1px solid var(--border-soft);
+    background: rgba(255, 255, 255, 0.04);
+    color: var(--text-sub);
+    font-size: 0.88rem;
+    font-family: inherit;
+    cursor: pointer;
+    transition: background 180ms, border-color 180ms, color 180ms, transform 120ms;
+  }
+  .chip:active { transform: scale(0.97); }
+  .chip.selected {
+    background: rgba(223, 195, 148, 0.18);
+    border-color: var(--border-focus);
+    color: var(--moon);
+    font-weight: 600;
+  }
+
+  .row-between {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+
+  .label-sm {
+    font-size: 0.84rem;
+    color: var(--text-sub);
+    display: block;
+    margin-bottom: 8px;
+  }
+
+  .slider-wrap {
+    margin-top: 12px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+
+  input[type="range"] {
+    flex: 1;
+    accent-color: var(--gold);
+    height: 36px;
+  }
+
+  /* Buttons */
+  .btn {
+    min-height: 46px;
+    padding: 0 18px;
+    border-radius: 14px;
+    border: 1px solid var(--border-focus);
+    background: rgba(223, 195, 148, 0.18);
+    color: var(--moon);
+    font-size: 0.94rem;
+    font-weight: 600;
+    font-family: inherit;
+    cursor: pointer;
+    transition: background 160ms, transform 120ms;
+  }
+  .btn:active { transform: scale(0.98); }
+  .btn.primary {
+    background: var(--gold);
+    color: #211A30;
+    border-color: var(--gold);
+  }
+  .btn.ghost {
+    background: transparent;
+    border-color: var(--border-soft);
+    color: var(--text-sub);
+  }
+  .btn.full { width: 100%; }
+
+  /* Thought dump */
+  textarea, input[type="text"], input[type="time"], input[type="number"], input[type="date"], select {
+    width: 100%;
+    background: rgba(18, 14, 28, 0.58);
+    border: 1px solid var(--border-soft);
+    border-radius: 14px;
+    color: var(--text-main);
+    font-family: inherit;
+    font-size: 0.95rem;
+    padding: 12px 14px;
+    min-height: 46px;
+    outline: none;
+  }
+  textarea:focus, input:focus, select:focus {
+    border-color: var(--border-focus);
+  }
+  textarea {
+    min-height: 100px;
+    resize: vertical;
+  }
+
+  .thought-list, .log-list {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .thought-item {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    padding: 13px 14px;
+    border-radius: 14px;
+    background: rgba(255, 255, 255, 0.04);
+    border: 1px solid rgba(255, 255, 255, 0.07);
+  }
+
+  .thought-check {
+    flex-shrink: 0;
+    width: 28px;
+    height: 28px;
+    min-width: 28px;
+    margin-top: 2px;
+    border-radius: 50%;
+    border: 1.5px solid var(--gold);
+    background: transparent;
+    color: #211A30;
+    cursor: pointer;
+    display: grid;
+    place-items: center;
+    font-size: 0.85rem;
+    font-weight: 700;
+  }
+  .thought-item.done .thought-check {
+    background: var(--sage);
+    border-color: var(--sage);
+  }
+  .thought-item.done .thought-text {
+    text-decoration: line-through;
+    color: var(--text-muted);
+  }
+
+  .thought-body {
+    flex: 1;
+    min-width: 0;
+  }
+  .thought-text {
+    margin: 0 0 4px;
+    font-size: 0.94rem;
+    word-break: break-word;
+    white-space: pre-wrap;
+  }
+  .thought-meta {
+    font-size: 0.78rem;
+    color: var(--text-muted);
+  }
+
+  .icon-del {
+    flex-shrink: 0;
+    min-width: 44px;
+    min-height: 44px;
+    margin: -8px -8px -8px 0;
+    border: none;
+    background: transparent;
+    color: var(--text-muted);
+    font-size: 0.84rem;
+    cursor: pointer;
+    border-radius: 12px;
+  }
+  .icon-del:hover { color: var(--danger); }
+
+  /* Body scan steps */
+  .scan-list {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .scan-step {
+    width: 100%;
+    text-align: left;
+    padding: 14px 16px;
+    border-radius: 16px;
+    border: 1px solid var(--border-soft);
+    background: rgba(255, 255, 255, 0.035);
+    color: var(--text-main);
+    font-family: inherit;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    min-height: 64px;
+    transition: border-color 180ms, background 180ms;
+  }
+  .scan-step.active {
+    border-color: var(--gold);
+    background: rgba(223, 195, 148, 0.11);
+  }
+  .scan-step.done {
+    border-color: rgba(154, 184, 166, 0.45);
+    background: rgba(154, 184, 166, 0.08);
+  }
+
+  .scan-step-main strong {
+    display: block;
+    font-size: 0.96rem;
+    color: var(--moon);
+    margin-bottom: 2px;
+  }
+  .scan-step-main span {
+    font-size: 0.84rem;
+    color: var(--text-sub);
+  }
+
+  .scan-badge {
+    flex-shrink: 0;
+    font-size: 0.8rem;
+    padding: 5px 10px;
+    border-radius: 999px;
+    background: rgba(255,255,255,0.06);
+    color: var(--text-sub);
+    white-space: nowrap;
+  }
+  .scan-step.done .scan-badge {
+    background: rgba(154, 184, 166, 0.22);
+    color: #DCECE2;
+  }
+
+  .scan-timer-box {
+    margin-top: 14px;
+    padding: 18px;
+    border-radius: 16px;
+    background: rgba(18, 14, 28, 0.56);
+    border: 1px solid var(--border-focus);
+    text-align: center;
+  }
+  .scan-timer-box .big {
+    font-size: 2rem;
+    font-weight: 700;
+    color: var(--gold);
+    font-variant-numeric: tabular-nums;
+    margin: 4px 0;
+  }
+
+  /* Sleep diary grid */
+  .form-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+    margin-bottom: 12px;
+  }
+  @media (max-width: 420px) {
+    .form-grid { grid-template-columns: 1fr; }
+  }
+
+  .rating-row {
+    display: flex;
+    gap: 8px;
+  }
+  .rate-btn {
+    flex: 1;
+    min-height: 44px;
+    border-radius: 12px;
+    border: 1px solid var(--border-soft);
+    background: rgba(255,255,255,0.04);
+    color: var(--text-sub);
+    font-size: 0.9rem;
+    cursor: pointer;
+    font-family: inherit;
+  }
+  .rate-btn.selected {
+    background: rgba(223, 195, 148, 0.22);
+    border-color: var(--gold);
+    color: var(--moon);
+    font-weight: 600;
+  }
+
+  .summary-metrics {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 10px;
+    margin-bottom: 14px;
+  }
+  .metric-box {
+    padding: 14px;
+    border-radius: 14px;
+    background: rgba(18, 14, 28, 0.5);
+    border: 1px solid rgba(255,255,255,0.06);
+  }
+  .metric-box .k {
+    font-size: 0.8rem;
+    color: var(--text-muted);
+    display: block;
+  }
+  .metric-box .v {
+    font-size: 1.35rem;
+    font-weight: 700;
+    color: var(--gold);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .mini-chart {
+    display: grid;
+    grid-template-columns: repeat(7, 1fr);
+    gap: 6px;
+    align-items: end;
+    height: 112px;
+    padding: 12px 4px 4px;
+  }
+  .bar-col {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: flex-end;
+    height: 100%;
+    gap: 4px;
+  }
+  .bar-fill {
+    width: 100%;
+    max-width: 28px;
+    border-radius: 8px 8px 4px 4px;
+    background: linear-gradient(180deg, var(--gold) 0%, #7F6B99 100%);
+    min-height: 4px;
+    transition: height 280ms ease;
+  }
+  .bar-val {
+    font-size: 0.7rem;
+    color: var(--text-sub);
+    font-variant-numeric: tabular-nums;
+  }
+  .bar-day {
+    font-size: 0.72rem;
+    color: var(--text-muted);
+  }
+
+  .log-card {
+    padding: 13px 14px;
+    border-radius: 14px;
+    background: rgba(255,255,255,0.04);
+    border: 1px solid rgba(255,255,255,0.07);
+  }
+
+  /* Tip banner */
+  .gentle-tip {
+    font-size: 0.86rem;
+    color: var(--text-sub);
+    padding: 13px 15px;
+    border-radius: 14px;
+    background: rgba(185, 170, 207, 0.08);
+    border: 1px solid rgba(185, 170, 207, 0.16);
+    margin-bottom: 14px;
+  }
+
+  .empty-state {
+    text-align: center;
+    padding: 20px 10px;
+    color: var(--text-muted);
+    font-size: 0.88rem;
+  }
+
+  footer.brand-footer {
+    text-align: center;
+    margin-top: 22px;
+    padding: 14px 10px 8px;
+    font-size: 0.78rem;
+    color: var(--text-muted);
+    line-height: 1.6;
+  }
+  footer.brand-footer strong {
+    color: var(--text-sub);
+    font-weight: 500;
+  }
+
+  /* Bottom navigation */
+  nav.bottom-nav {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 20;
+    background: rgba(20, 16, 30, 0.94);
+    border-top: 1px solid var(--border-soft);
+    backdrop-filter: blur(16px);
+    -webkit-backdrop-filter: blur(16px);
+    padding-bottom: var(--safe-bottom);
+  }
+  .nav-inner {
+    max-width: 680px;
+    margin: 0 auto;
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    min-width: 0;
+  }
+  .nav-btn {
+    min-height: 62px;
+    border: none;
+    background: transparent;
+    color: var(--text-muted);
+    font-family: inherit;
+    font-size: 0.76rem;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 3px;
+    cursor: pointer;
+    padding: 6px 4px;
+    transition: color 180ms;
+  }
+  .nav-btn .ico {
+    font-size: 1.15rem;
+    line-height: 1;
+  }
+  .nav-btn.active {
+    color: var(--gold);
+    font-weight: 600;
+  }
+
+  @media (min-width: 760px) {
+    .app-shell {
+      padding-top: 32px;
+      max-width: 760px;
+    }
+    .nav-inner {
+      max-width: 760px;
+    }
+  }
+</style>
+</head>
+<body>
+<div class="sky-stars" aria-hidden="true"></div>
+
+<div class="app-shell">
+  <header class="top">
+    <div class="brand">
+      <h1>밤의 쉼</h1>
+      <p>잠 못 드는 밤을 건너는 조용한 공간</p>
+    </div>
+    <div class="clock-pill" id="liveClock">--:--</div>
+  </header>
+
+  <!-- TAB 1: 수면 호흡 & 사운드 -->
+  <section class="panel active" id="panel-breath">
+    <div class="card">
+      <div class="moon-stage">
+        <button type="button" class="moon-btn" id="moonToggle" aria-label="수면 호흡 시작 또는 멈춤">
+          <span class="moon-halo" id="moonHalo"></span>
+          <span class="moon-orb" id="moonOrb">
+            <span class="phase-word" id="phaseWord">달을 눌러<br>시작해요</span>
+            <span class="phase-count" id="phaseCount"></span>
+          </span>
+        </button>
+        <p class="breath-guide-text" id="breathGuide">눈을 감고 들숨보다 날숨을 길게 내쉬어 보세요.</p>
+        <p class="breath-cycles" id="breathCycles">오늘 밤 완료한 호흡: 0회</p>
+      </div>
+
+      <span class="label-sm">호흡 리듬</span>
+      <div class="chip-row" id="rhythmChips">
+        <button type="button" class="chip selected" data-rhythm="4-7-8">4-7-8 이완</button>
+        <button type="button" class="chip" data-rhythm="4-6">4-6 긴 날숨</button>
+        <button type="button" class="chip" data-rhythm="5-5">5-5 고른 숨</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2 class="card-title">밤을 감싸는 소리</h2>
+      <p class="card-sub">귀가 피곤하지 않은 부드러운 소리를 켜고, 잠들면 자연스럽게 꺼지게 해 두세요.</p>
+
+      <div class="chip-row" id="soundChips">
+        <button type="button" class="chip selected" data-sound="off">꺼짐</button>
+        <button type="button" class="chip" data-sound="rain">빗소리</button>
+        <button type="button" class="chip" data-sound="wave">파도소리</button>
+        <button type="button" class="chip" data-sound="brown">브라운 노이즈</button>
+        <button type="button" class="chip" data-sound="wind">밤바람</button>
+      </div>
+
+      <div class="slider-wrap">
+        <span style="font-size:0.84rem; color:var(--text-sub); min-width:44px;">소리</span>
+        <input type="range" id="soundVol" min="0" max="100" value="35" aria-label="소리 크기">
+        <span id="soundVolText" style="font-size:0.84rem; color:var(--gold); min-width:36px; text-align:right;">35%</span>
+      </div>
+
+      <span class="label-sm" style="margin-top:12px;">자동 종료 타이머</span>
+      <div class="chip-row" id="timerChips">
+        <button type="button" class="chip selected" data-min="10">10분</button>
+        <button type="button" class="chip" data-min="20">20분</button>
+        <button type="button" class="chip" data-min="30">30분</button>
+        <button type="button" class="chip" data-min="0">계속</button>
+      </div>
+      <p class="breath-cycles" id="sleepTimerStatus" style="margin-top:10px;"></p>
+    </div>
+
+    <div class="gentle-tip">
+      <strong>잠이 안 올 때의 작은 규칙 (자극 조절)</strong><br>
+      20분 넘게 뒤척인다면 억지로 애쓰지 말고 잠시 침대 밖으로 나와 어두운 곳에서 숨을 고른 뒤, 졸릴 때 다시 누워 보세요.
+    </div>
+  </section>
+
+  <!-- TAB 2: 생각 내려놓기 -->
+  <section class="panel" id="panel-thoughts">
+    <div class="card">
+      <h2 class="card-title">생각 내려놓기</h2>
+      <p class="card-sub">지금 머릿속을 맴도는 일은 밤새 붙잡고 있지 않아도 돼요. 여기에 적어 두고 내일 아침으로 맡겨 보세요.</p>
+
+      <textarea id="thoughtInput" placeholder="예: 내일 아침에 확인할 연락, 자꾸 떠오르는 장면, 걱정되는 일..."></textarea>
+      <div style="margin-top:10px;">
+        <button type="button" class="btn primary full" id="saveThoughtBtn">내일 아침으로 맡기기</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="row-between" style="margin-bottom:10px;">
+        <h2 class="card-title" style="margin:0;">맡겨 둔 생각들</h2>
+        <span id="thoughtCount" style="font-size:0.82rem; color:var(--text-muted);">0개</span>
+      </div>
+      <div class="thought-list" id="thoughtList"></div>
+    </div>
+  </section>
+
+  <!-- TAB 3: 몸 풀기 (점진적 근육 이완) -->
+  <section class="panel" id="panel-body">
+    <div class="card">
+      <h2 class="card-title">몸의 힘 빼기</h2>
+      <p class="card-sub">각 부위를 누르면 5초간 가볍게 힘을 주었다가 10초 동안 툭 풀어 내는 안내가 시작돼요.</p>
+      <div class="scan-list" id="scanList"></div>
+
+      <div class="scan-timer-box" id="scanTimerBox" style="display:none;">
+        <div id="scanPhaseLabel" style="font-size:0.9rem; color:var(--text-sub);">준비</div>
+        <div class="big" id="scanSeconds">5</div>
+        <div id="scanInstruction" style="font-size:0.9rem; color:var(--moon); margin-bottom:12px;"></div>
+        <button type="button" class="btn ghost" id="scanStopBtn">멈추기</button>
+      </div>
+    </div>
+
+    <div class="gentle-tip">
+      통증이 있거나 불편한 부위는 힘을 주지 않고, 따뜻하게 놓여 있다는 감각만 가볍게 알아차려 주세요.
+    </div>
+  </section>
+
+  <!-- TAB 4: 수면 일기 -->
+  <section class="panel" id="panel-diary">
+    <div class="card">
+      <h2 class="card-title">최근 7일 수면 흐름</h2>
+      <p class="card-sub">매일 완벽하게 적지 않아도 괜찮아요. 대략적인 흐름만 보아도 도움이 돼요.</p>
+      <div class="summary-metrics">
+        <div class="metric-box">
+          <span class="k">평균 수면 시간</span>
+          <span class="v" id="avgSleep">-</span>
+        </div>
+        <div class="metric-box">
+          <span class="k">평균 수면 효율</span>
+          <span class="v" id="avgEff">-</span>
+        </div>
+      </div>
+      <div class="mini-chart" id="sleepChart"></div>
+    </div>
+
+    <div class="card">
+      <h2 class="card-title">수면 기록 남기기</h2>
+      <div class="form-grid">
+        <div>
+          <label class="label-sm" for="logDate">날짜 (기상일)</label>
+          <input type="date" id="logDate">
+        </div>
+        <div>
+          <label class="label-sm" for="logLatency">잠드는 데 걸린 시간(분)</label>
+          <input type="number" id="logLatency" min="0" max="480" value="25">
+        </div>
+        <div>
+          <label class="label-sm" for="logBed">누운 시각</label>
+          <input type="time" id="logBed" value="23:30">
+        </div>
+        <div>
+          <label class="label-sm" for="logWake">일어난 시각</label>
+          <input type="time" id="logWake" value="07:00">
+        </div>
+        <div>
+          <label class="label-sm" for="logAwake">중간에 깬 횟수</label>
+          <input type="number" id="logAwake" min="0" max="20" value="1">
+        </div>
+        <div>
+          <label class="label-sm" for="logWaso">깬 채로 보낸 시간(분)</label>
+          <input type="number" id="logWaso" min="0" max="480" value="15">
+        </div>
+      </div>
+
+      <span class="label-sm">일어났을 때의 개운함</span>
+      <div class="rating-row" id="qualityRow" style="margin-bottom:12px;">
+        <button type="button" class="rate-btn" data-q="1">1</button>
+        <button type="button" class="rate-btn" data-q="2">2</button>
+        <button type="button" class="rate-btn selected" data-q="3">3</button>
+        <button type="button" class="rate-btn" data-q="4">4</button>
+        <button type="button" class="rate-btn" data-q="5">5</button>
+      </div>
+
+      <input type="text" id="logMemo" placeholder="한 줄 메모 (예: 오후 커피 1잔, 밤에 빗소리 들음)" style="margin-bottom:12px;">
+      <button type="button" class="btn primary full" id="saveLogBtn">오늘 기록 저장하기</button>
+    </div>
+
+    <div class="card">
+      <h2 class="card-title">지난 기록</h2>
+      <div class="log-list" id="logList"></div>
+    </div>
+  </section>
+
+  <footer class="brand-footer">
+    <strong>by Dr. 김지유 · 심리상담센터 리나온</strong><br>
+    이 도구는 의료 진단이나 처방을 대신하지 않습니다.<br>
+    불면이 3주 이상 이어지거나 낮 동안의 생활이 힘들다면 전문의와 상의해 주세요.
+  </footer>
+</div>
+
+<nav class="bottom-nav" aria-label="주요 메뉴">
+  <div class="nav-inner">
+    <button type="button" class="nav-btn active" data-tab="breath">
+      <span class="ico">🌙</span>
+      <span>호흡·소리</span>
+    </button>
+    <button type="button" class="nav-btn" data-tab="thoughts">
+      <span class="ico">💭</span>
+      <span>생각 맡기기</span>
+    </button>
+    <button type="button" class="nav-btn" data-tab="body">
+      <span class="ico">🌊</span>
+      <span>몸 풀기</span>
+    </button>
+    <button type="button" class="nav-btn" data-tab="diary">
+      <span class="ico">📔</span>
+      <span>수면 일기</span>
+    </button>
+  </div>
+</nav>
+
+<script>
+(() => {
+  // ===== Clock =====
+  const clockEl = document.getElementById('liveClock');
+  function updateClock() {
+    const now = new Date();
+    const h = String(now.getHours()).padStart(2, '0');
+    const m = String(now.getMinutes()).padStart(2, '0');
+    clockEl.textContent = `${h}:${m}`;
+  }
+  updateClock();
+  setInterval(updateClock, 15000);
+
+  // ===== Tabs (device-local via sessionStorage) =====
+  const navBtns = document.querySelectorAll('.nav-btn');
+  const panels = document.querySelectorAll('.panel');
+  function switchTab(tab) {
+    navBtns.forEach(b => b.classList.toggle('active', b.dataset.tab === tab));
+    panels.forEach(p => p.classList.toggle('active', p.id === `panel-${tab}`));
+    try { sessionStorage.setItem('night_rest_tab', tab); } catch {}
+  }
+  navBtns.forEach(b => b.addEventListener('click', () => switchTab(b.dataset.tab)));
+  try {
+    const savedTab = sessionStorage.getItem('night_rest_tab');
+    if (savedTab && document.getElementById(`panel-${savedTab}`)) switchTab(savedTab);
+  } catch {}
+
+  // ===== Helpers for date =====
+  function todayKey() {
+    const d = new Date();
+    const y = d.getFullYear();
+    const m = String(d.getMonth() + 1).padStart(2, '0');
+    const day = String(d.getDate()).padStart(2, '0');
+    return `${y}-${m}-${day}`;
+  }
+  function shortDate(iso) {
+    if (!iso || iso.length < 10) return iso || '';
+    return `${Number(iso.slice(5,7))}/${Number(iso.slice(8,10))}`;
+  }
+
+  // ===== TAB 1: Breathing =====
+  const rhythms = {
+    '4-7-8': [
+      { label: '들이쉬어요', sec: 4, scale: 1.18, halo: 1.15, guide: '코로 천천히 숨을 들이마시세요.' },
+      { label: '머물러요', sec: 7, scale: 1.18, halo: 1.15, guide: '어깨 힘을 빼고 잠시 머물러 보세요.' },
+      { label: '내쉬어요', sec: 8, scale: 0.86, halo: 0.78, guide: '입으로 길고 부드럽게 내쉬세요.' }
+    ],
+    '4-6': [
+      { label: '들이쉬어요', sec: 4, scale: 1.16, halo: 1.12, guide: '배가 살짝 올라오도록 들이마시세요.' },
+      { label: '길게 내쉬어요', sec: 6, scale: 0.86, halo: 0.78, guide: '들숨보다 천천히, 끝까지 비워 보세요.' }
+    ],
+    '5-5': [
+      { label: '들이쉬어요', sec: 5, scale: 1.15, halo: 1.1, guide: '고요하게 5초 동안 들이마시세요.' },
+      { label: '내쉬어요', sec: 5, scale: 0.87, halo: 0.8, guide: '같은 박자로 5초 동안 내쉬세요.' }
+    ]
+  };
+
+  let currentRhythm = '4-7-8';
+  let breathRunning = false;
+  let breathTimer = null;
+  let phaseIdx = 0;
+  let phaseLeft = 0;
+  const cycleStorageKey = `breath_cycles:${todayKey()}`;
+  let breathCycles = Number(localStorage.getItem(cycleStorageKey) || '0') || 0;
+
+  const moonBtn = document.getElementById('moonToggle');
+  const moonOrb = document.getElementById('moonOrb');
+  const moonHalo = document.getElementById('moonHalo');
+  const phaseWord = document.getElementById('phaseWord');
+  const phaseCount = document.getElementById('phaseCount');
+  const breathGuide = document.getElementById('breathGuide');
+  const breathCyclesEl = document.getElementById('breathCycles');
+
+  function renderCycles() {
+    breathCyclesEl.textContent = `오늘 밤 완료한 호흡: ${breathCycles}회`;
+  }
+  renderCycles();
+
+  function applyPhaseVisual(step) {
+    const dur = Math.max(400, step.sec * 1000);
+    moonOrb.style.transitionDuration = `${dur}ms`;
+    moonHalo.style.transitionDuration = `${dur}ms`;
+    moonOrb.style.transform = `scale(${step.scale})`;
+    moonHalo.style.transform = `scale(${step.halo})`;
+    phaseWord.textContent = step.label;
+    breathGuide.textContent = step.guide;
+    phaseCount.textContent = String(phaseLeft);
+  }
+
+  function stopBreathing() {
+    breathRunning = false;
+    clearInterval(breathTimer);
+    breathTimer = null;
+    moonOrb.style.transitionDuration = '600ms';
+    moonHalo.style.transitionDuration = '600ms';
+    moonOrb.style.transform = 'scale(0.92)';
+    moonHalo.style.transform = 'scale(0.86)';
+    phaseWord.innerHTML = '달을 눌러<br>시작해요';
+    phaseCount.textContent = '';
+    breathGuide.textContent = '눈을 감고 들숨보다 날숨을 길게 내쉬어 보세요.';
+  }
+
+  function startBreathing() {
+    breathRunning = true;
+    phaseIdx = 0;
+    const seq = rhythms[currentRhythm];
+    phaseLeft = seq[0].sec;
+    applyPhaseVisual(seq[0]);
+
+    breathTimer = setInterval(() => {
+      phaseLeft -= 1;
+      if (phaseLeft <= 0) {
+        phaseIdx += 1;
+        if (phaseIdx >= seq.length) {
+          phaseIdx = 0;
+          breathCycles += 1;
+          try { localStorage.setItem(cycleStorageKey, String(breathCycles)); } catch {}
+          renderCycles();
+        }
+        phaseLeft = seq[phaseIdx].sec;
+        applyPhaseVisual(seq[phaseIdx]);
+      } else {
+        phaseCount.textContent = String(phaseLeft);
+      }
+    }, 1000);
+  }
+
+  moonBtn.addEventListener('click', () => {
+    if (breathRunning) stopBreathing();
+    else startBreathing();
+  });
+
+  document.querySelectorAll('#rhythmChips .chip').forEach(ch => {
+    ch.addEventListener('click', () => {
+      document.querySelectorAll('#rhythmChips .chip').forEach(x => x.classList.remove('selected'));
+      ch.classList.add('selected');
+      currentRhythm = ch.dataset.rhythm;
+      if (breathRunning) {
+        stopBreathing();
+        startBreathing();
+      }
+    });
+  });
+
+  // ===== TAB 1: Gentle synthesized sleep audio =====
+  let audioCtx = null;
+  let audioNodes = [];
+  let dropTimer = null;
+  let masterGain = null;
+  let currentSound = 'off';
+  let timerMinutes = 10;
+  let sleepCountdown = null;
+  let sleepEndAt = 0;
+
+  const volInput = document.getElementById('soundVol');
+  const volText = document.getElementById('soundVolText');
+  const timerStatusEl = document.getElementById('sleepTimerStatus');
+
+  function stopAudio() {
+    if (dropTimer) {
+      clearInterval(dropTimer);
+      dropTimer = null;
+    }
+    audioNodes.forEach(n => {
+      try { if (typeof n.stop === 'function') n.stop(); } catch {}
+      try { n.disconnect(); } catch {}
+    });
+    audioNodes = [];
+    if (sleepCountdown) {
+      clearInterval(sleepCountdown);
+      sleepCountdown = null;
+    }
+    timerStatusEl.textContent = '';
+  }
+
+  function makeNoiseBuffer(ctx, type) {
+    const len = ctx.sampleRate * 4;
+    const buf = ctx.createBuffer(1, len, ctx.sampleRate);
+    const d = buf.getChannelData(0);
+    if (type === 'white') {
+      for (let i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
+    } else if (type === 'pink') {
+      let b0 = 0, b1 = 0, b2 = 0, b3 = 0, b4 = 0, b5 = 0, b6 = 0;
+      for (let i = 0; i < len; i++) {
+        const w = Math.random() * 2 - 1;
+        b0 = 0.99886 * b0 + w * 0.0555179;
+        b1 = 0.99332 * b1 + w * 0.0750759;
+        b2 = 0.96900 * b2 + w * 0.1538520;
+        b3 = 0.86650 * b3 + w * 0.3104856;
+        b4 = 0.55000 * b4 + w * 0.5329522;
+        b5 = -0.7616 * b5 - w * 0.0168980;
+        d[i] = (b0 + b1 + b2 + b3 + b4 + b5 + b6 + w * 0.5362) * 0.07;
+        b6 = w * 0.115926;
+      }
+    } else {
+      // brown
+      let last = 0;
+      for (let i = 0; i < len; i++) {
+        const w = Math.random() * 2 - 1;
+        d[i] = (last + 0.025 * w) / 1.025;
+        last = d[i];
+        d[i] *= 2.8;
+      }
+    }
+    return buf;
+  }
+
+  function startAudio(kind) {
+    stopAudio();
+    if (kind === 'off') return;
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) {
+      timerStatusEl.textContent = '이 기기에서는 합성 소리를 재생할 수 없어요.';
+      return;
+    }
+    if (!audioCtx) audioCtx = new AC();
+    if (audioCtx.state === 'suspended') audioCtx.resume().catch(() => {});
+
+    masterGain = audioCtx.createGain();
+    const vol = (Number(volInput.value) / 100) * 0.32;
+    masterGain.gain.value = vol;
+    masterGain.connect(audioCtx.destination);
+    audioNodes.push(masterGain);
+
+    if (kind === 'rain') {
+      // Crisp rain hiss + soft random raindrop ticks
+      const src = audioCtx.createBufferSource();
+      src.buffer = makeNoiseBuffer(audioCtx, 'white');
+      src.loop = true;
+
+      const hp = audioCtx.createBiquadFilter();
+      hp.type = 'highpass';
+      hp.frequency.value = 1100;
+
+      const lp = audioCtx.createBiquadFilter();
+      lp.type = 'lowpass';
+      lp.frequency.value = 5200;
+
+      const rg = audioCtx.createGain();
+      rg.gain.value = 0.28;
+
+      src.connect(hp);
+      hp.connect(lp);
+      lp.connect(rg);
+      rg.connect(masterGain);
+      src.start();
+      audioNodes.push(src, hp, lp, rg);
+
+      dropTimer = setInterval(() => {
+        if (!audioCtx || !masterGain || currentSound !== 'rain') return;
+        const osc = audioCtx.createOscillator();
+        const dg = audioCtx.createGain();
+        osc.type = 'sine';
+        const f = 900 + Math.random() * 1600;
+        osc.frequency.setValueAtTime(f, audioCtx.currentTime);
+        osc.frequency.exponentialRampToValueAtTime(f * 0.55, audioCtx.currentTime + 0.06);
+        dg.gain.setValueAtTime(0.0001, audioCtx.currentTime);
+        dg.gain.linearRampToValueAtTime(0.07 + Math.random() * 0.08, audioCtx.currentTime + 0.008);
+        dg.gain.exponentialRampToValueAtTime(0.0001, audioCtx.currentTime + 0.08);
+        osc.connect(dg);
+        dg.connect(masterGain);
+        osc.start();
+        osc.stop(audioCtx.currentTime + 0.09);
+      }, 170);
+    } else if (kind === 'wave') {
+      // Distinct 8-second rolling ocean surge (quiet -> crash -> recede)
+      const src = audioCtx.createBufferSource();
+      src.buffer = makeNoiseBuffer(audioCtx, 'pink');
+      src.loop = true;
+
+      const lp = audioCtx.createBiquadFilter();
+      lp.type = 'lowpass';
+      lp.frequency.value = 480;
+
+      const swell = audioCtx.createGain();
+      swell.gain.value = 0.52;
+
+      const lfo = audioCtx.createOscillator();
+      lfo.type = 'sine';
+      lfo.frequency.value = 0.125; // 8s wave
+
+      const ampMod = audioCtx.createGain();
+      ampMod.gain.value = 0.46; // deep dynamic swell (0.06 ~ 0.98)
+
+      const freqMod = audioCtx.createGain();
+      freqMod.gain.value = 390; // sweeps 90Hz ~ 870Hz
+
+      lfo.connect(ampMod);
+      ampMod.connect(swell.gain);
+      lfo.connect(freqMod);
+      freqMod.connect(lp.frequency);
+
+      src.connect(lp);
+      lp.connect(swell);
+      swell.connect(masterGain);
+      src.start();
+      lfo.start();
+      audioNodes.push(src, lp, swell, lfo, ampMod, freqMod);
+    } else if (kind === 'wind') {
+      // Soft, warm night breeze (no sharp winter whistling)
+      const src = audioCtx.createBufferSource();
+      src.buffer = makeNoiseBuffer(audioCtx, 'pink');
+      src.loop = true;
+
+      const bp = audioCtx.createBiquadFilter();
+      bp.type = 'bandpass';
+      bp.frequency.value = 340;
+      bp.Q.value = 1.1;
+
+      const gust = audioCtx.createOscillator();
+      gust.type = 'sine';
+      gust.frequency.value = 0.09;
+
+      const gustFreq = audioCtx.createGain();
+      gustFreq.gain.value = 95; // gentle drift 245Hz ~ 435Hz
+
+      const wg = audioCtx.createGain();
+      wg.gain.value = 0.85;
+
+      gust.connect(gustFreq);
+      gustFreq.connect(bp.frequency);
+
+      src.connect(bp);
+      bp.connect(wg);
+      wg.connect(masterGain);
+      src.start();
+      gust.start();
+      audioNodes.push(src, bp, gust, gustFreq, wg);
+    } else {
+      // Deep, warm, steady brown noise
+      const src = audioCtx.createBufferSource();
+      src.buffer = makeNoiseBuffer(audioCtx, 'brown');
+      src.loop = true;
+
+      const lp = audioCtx.createBiquadFilter();
+      lp.type = 'lowpass';
+      lp.frequency.value = 280;
+
+      const bg = audioCtx.createGain();
+      bg.gain.value = 0.95;
+
+      src.connect(lp);
+      lp.connect(bg);
+      bg.connect(masterGain);
+      src.start();
+      audioNodes.push(src, lp, bg);
+    }
+
+    scheduleFadeTimer();
+  }
+
+  function scheduleFadeTimer() {
+    if (sleepCountdown) {
+      clearInterval(sleepCountdown);
+      sleepCountdown = null;
+    }
+    if (currentSound === 'off') {
+      timerStatusEl.textContent = '';
+      return;
+    }
+    if (timerMinutes <= 0) {
+      timerStatusEl.textContent = '계속 재생 중이에요. 직접 끌 때까지 이어집니다.';
+      return;
+    }
+    sleepEndAt = Date.now() + timerMinutes * 60 * 1000;
+    const tick = () => {
+      const rem = sleepEndAt - Date.now();
+      if (rem <= 0) {
+        stopAudio();
+        currentSound = 'off';
+        document.querySelectorAll('#soundChips .chip').forEach(x => {
+          x.classList.toggle('selected', x.dataset.sound === 'off');
+        });
+        timerStatusEl.textContent = '타이머가 끝나 소리를 조용히 껐어요.';
+        return;
+      }
+      if (rem < 15000 && masterGain && audioCtx) {
+        const ratio = Math.max(0, rem / 15000);
+        masterGain.gain.setValueAtTime((Number(volInput.value) / 100) * 0.25 * ratio, audioCtx.currentTime);
+      }
+      const mm = Math.floor(rem / 60000);
+      const ss = String(Math.floor((rem % 60000) / 1000)).padStart(2, '0');
+      timerStatusEl.textContent = `${mm}:${ss} 뒤 부드럽게 꺼집니다.`;
+    };
+    tick();
+    sleepCountdown = setInterval(tick, 1000);
+  }
+
+  document.querySelectorAll('#soundChips .chip').forEach(ch => {
+    ch.addEventListener('click', () => {
+      document.querySelectorAll('#soundChips .chip').forEach(x => x.classList.remove('selected'));
+      ch.classList.add('selected');
+      currentSound = ch.dataset.sound;
+      startAudio(currentSound);
+    });
+  });
+
+  document.querySelectorAll('#timerChips .chip').forEach(ch => {
+    ch.addEventListener('click', () => {
+      document.querySelectorAll('#timerChips .chip').forEach(x => x.classList.remove('selected'));
+      ch.classList.add('selected');
+      timerMinutes = Number(ch.dataset.min);
+      if (currentSound !== 'off') scheduleFadeTimer();
+    });
+  });
+
+  volInput.addEventListener('input', () => {
+    volText.textContent = `${volInput.value}%`;
+    if (masterGain && audioCtx) {
+      masterGain.gain.setValueAtTime((Number(volInput.value) / 100) * 0.25, audioCtx.currentTime);
+    }
+  });
+
+  // ===== TAB 2: Thought Dump (one key per item: thought:<ts>) =====
+  const thoughtInput = document.getElementById('thoughtInput');
+  const saveThoughtBtn = document.getElementById('saveThoughtBtn');
+  const thoughtListEl = document.getElementById('thoughtList');
+  const thoughtCountEl = document.getElementById('thoughtCount');
+
+  function loadThoughts() {
+    const items = [];
+    for (let i = 0; i < localStorage.length; i++) {
+      const k = localStorage.key(i);
+      if (k && k.startsWith('thought:')) {
+        try {
+          const obj = JSON.parse(localStorage.getItem(k));
+          if (obj && obj.text) items.push({ key: k, ...obj });
+        } catch {}
+      }
+    }
+    items.sort((a, b) => (b.ts || 0) - (a.ts || 0));
+    return items;
+  }
+
+  function renderThoughts() {
+    const items = loadThoughts();
+    thoughtCountEl.textContent = `${items.length}개`;
+    if (!items.length) {
+      thoughtListEl.innerHTML = '<div class="empty-state">아직 맡겨 둔 생각이 없어요.<br>잠들기 전 떠오르는 말이 있으면 가볍게 적어 보세요.</div>';
+      return;
+    }
+    thoughtListEl.innerHTML = '';
+    items.forEach(item => {
+      const row = document.createElement('div');
+      row.className = 'thought-item' + (item.done ? ' done' : '');
+
+      const chk = document.createElement('button');
+      chk.type = 'button';
+      chk.className = 'thought-check';
+      chk.setAttribute('aria-label', item.done ? '완료 해제' : '확인 완료');
+      chk.textContent = item.done ? '✓' : '';
+      chk.addEventListener('click', () => {
+        const next = { text: item.text, ts: item.ts, when: item.when, done: !item.done };
+        localStorage.setItem(item.key, JSON.stringify(next));
+        renderThoughts();
+      });
+
+      const body = document.createElement('div');
+      body.className = 'thought-body';
+      const p = document.createElement('p');
+      p.className = 'thought-text';
+      p.textContent = item.text;
+      const meta = document.createElement('span');
+      meta.className = 'thought-meta';
+      meta.textContent = item.when || '';
+      body.append(p, meta);
+
+      const del = document.createElement('button');
+      del.type = 'button';
+      del.className = 'icon-del';
+      del.textContent = '삭제';
+      del.addEventListener('click', () => {
+        localStorage.removeItem(item.key);
+        renderThoughts();
+      });
+
+      row.append(chk, body, del);
+      thoughtListEl.appendChild(row);
+    });
+  }
+
+  saveThoughtBtn.addEventListener('click', () => {
+    const text = thoughtInput.value.trim();
+    if (!text) return;
+    const now = new Date();
+    const ts = now.getTime();
+    const when = `${now.getMonth()+1}/${now.getDate()} ${String(now.getHours()).padStart(2,'0')}:${String(now.getMinutes()).padStart(2,'0')}`;
+    localStorage.setItem(`thought:${ts}`, JSON.stringify({ text, ts, when, done: false }));
+    thoughtInput.value = '';
+    renderThoughts();
+  });
+  renderThoughts();
+
+  // ===== TAB 3: Progressive Muscle Relaxation =====
+  const scanSteps = [
+    { id: 'feet', title: '1. 발끝과 종아리', sub: '발가락을 살짝 오므렸다가 이불 위로 툭 내려놓아요.', tense: '발끝에 가볍게 힘을 모아 봅니다.', release: '숨을 내쉬며 발바닥이 바닥에 녹듯 풀어 주세요.' },
+    { id: 'legs', title: '2. 허벅지와 골반', sub: '다리 무게를 침대에 온전히 맡기는 연습이에요.', tense: '허벅지 뒤쪽에 잠깐만 힘을 느껴 보세요.', release: '무거워진 다리가 매트리스에 깊게 가라앉습니다.' },
+    { id: 'belly', title: '3. 배와 가슴', sub: '숨이 지나가는 자리를 부드럽게 넓혀 줍니다.', tense: '배에 살짝 힘을 주며 숨을 가둡니다.', release: '긴 날숨과 함께 배가 따뜻하게 내려갑니다.' },
+    { id: 'shoulders', title: '4. 어깨와 목', sub: '하루 종일 올라가 있던 어깨를 귀에서 멀리 내려요.', tense: '어깨를 귀 쪽으로 살짝 끌어올려 보세요.', release: '훅 떨어뜨리듯, 목 뒤까지 시원하게 펴 줍니다.' },
+    { id: 'face', title: '5. 눈가와 턱', sub: '눈꺼풀과 윗니·아랫니 사이를 떼어 놓아요.', tense: '미간과 턱에 가볍게 힘을 모아 봅니다.', release: '입술을 살짝 벌리고, 눈가를 부드럽게 둡니다.' }
+  ];
+
+  const scanListEl = document.getElementById('scanList');
+  const scanBox = document.getElementById('scanTimerBox');
+  const scanPhaseLabel = document.getElementById('scanPhaseLabel');
+  const scanSecondsEl = document.getElementById('scanSeconds');
+  const scanInstrEl = document.getElementById('scanInstruction');
+  const scanStopBtn = document.getElementById('scanStopBtn');
+
+  let scanInterval = null;
+  let activeScanId = null;
+  const scanDonePrefix = `scan:${todayKey()}:`;
+
+  function isScanDone(id) {
+    return localStorage.getItem(scanDonePrefix + id) === '1';
+  }
+
+  function renderScanList() {
+    scanListEl.innerHTML = '';
+    scanSteps.forEach(step => {
+      const done = isScanDone(step.id);
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'scan-step' + (activeScanId === step.id ? ' active' : '') + (done ? ' done' : '');
+      const main = document.createElement('div');
+      main.className = 'scan-step-main';
+      const st = document.createElement('strong');
+      st.textContent = step.title;
+      const sp = document.createElement('span');
+      sp.textContent = step.sub;
+      main.append(st, sp);
+      const badge = document.createElement('span');
+      badge.className = 'scan-badge';
+      badge.textContent = done ? '완료' : '시작';
+      btn.append(main, badge);
+      btn.addEventListener('click', () => startScanStep(step));
+      scanListEl.appendChild(btn);
+    });
+  }
+
+  function stopScan() {
+    clearInterval(scanInterval);
+    scanInterval = null;
+    activeScanId = null;
+    scanBox.style.display = 'none';
+    renderScanList();
+  }
+
+  function startScanStep(step) {
+    stopScan();
+    activeScanId = step.id;
+    renderScanList();
+    scanBox.style.display = 'block';
+
+    let mode = 'tense';
+    let left = 5;
+    scanPhaseLabel.textContent = `${step.title} · 힘 주기`;
+    scanSecondsEl.textContent = String(left);
+    scanInstrEl.textContent = step.tense;
+
+    scanInterval = setInterval(() => {
+      left -= 1;
+      if (left <= 0) {
+        if (mode === 'tense') {
+          mode = 'release';
+          left = 10;
+          scanPhaseLabel.textContent = `${step.title} · 힘 빼기`;
+          scanSecondsEl.textContent = String(left);
+          scanInstrEl.textContent = step.release;
+        } else {
+          try { localStorage.setItem(scanDonePrefix + step.id, '1'); } catch {}
+          stopScan();
+        }
+      } else {
+        scanSecondsEl.textContent = String(left);
+      }
+    }, 1000);
+  }
+  scanStopBtn.addEventListener('click', stopScan);
+  renderScanList();
+
+  // ===== TAB 4: CBT-I Sleep Diary (one key per date: log:YYYY-MM-DD) =====
+  const logDateEl = document.getElementById('logDate');
+  const logBedEl = document.getElementById('logBed');
+  const logWakeEl = document.getElementById('logWake');
+  const logLatencyEl = document.getElementById('logLatency');
+  const logAwakeEl = document.getElementById('logAwake');
+  const logWasoEl = document.getElementById('logWaso');
+  const logMemoEl = document.getElementById('logMemo');
+  const saveLogBtn = document.getElementById('saveLogBtn');
+  const logListEl = document.getElementById('logList');
+  const chartEl = document.getElementById('sleepChart');
+  const avgSleepEl = document.getElementById('avgSleep');
+  const avgEffEl = document.getElementById('avgEff');
+
+  logDateEl.value = todayKey();
+  let selectedQuality = 3;
+
+  document.querySelectorAll('#qualityRow .rate-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('#qualityRow .rate-btn').forEach(b => b.classList.remove('selected'));
+      btn.classList.add('selected');
+      selectedQuality = Number(btn.dataset.q);
+    });
+  });
+
+  function calcMetrics(bed, wake, latency, waso) {
+    if (!bed || !wake) return { tib: 0, tst: 0, eff: 0 };
+    const [bh, bm] = bed.split(':').map(Number);
+    const [wh, wm] = wake.split(':').map(Number);
+    let bedMin = bh * 60 + bm;
+    let wakeMin = wh * 60 + wm;
+    let tib = wakeMin - bedMin;
+    if (tib <= 0) tib += 1440;
+    const tst = Math.max(0, tib - (Number(latency) || 0) - (Number(waso) || 0));
+    const eff = tib > 0 ? Math.min(100, Math.round((tst / tib) * 100)) : 0;
+    return { tib, tst, eff };
+  }
+
+  function fmtHours(min) {
+    const h = Math.floor(min / 60);
+    const m = min % 60;
+    return `${h}시간 ${m}분`;
+  }
+
+  function loadLogs() {
+    const list = [];
+    for (let i = 0; i < localStorage.length; i++) {
+      const k = localStorage.key(i);
+      if (k && k.startsWith('log:')) {
+        try {
+          const obj = JSON.parse(localStorage.getItem(k));
+          if (obj && obj.date) list.push({ key: k, ...obj });
+        } catch {}
+      }
+    }
+    list.sort((a, b) => (b.date || '').localeCompare(a.date || ''));
+    return list;
+  }
+
+  function renderLogs() {
+    const logs = loadLogs();
+    const recent = logs.slice(0, 7);
+
+    if (recent.length) {
+      const avgTst = Math.round(recent.reduce((s, r) => s + (r.tst || 0), 0) / recent.length);
+      const avgEff = Math.round(recent.reduce((s, r) => s + (r.eff || 0), 0) / recent.length);
+      avgSleepEl.textContent = fmtHours(avgTst);
+      avgEffEl.textContent = `${avgEff}%`;
+    } else {
+      avgSleepEl.textContent = '-';
+      avgEffEl.textContent = '-';
+    }
+
+    // 7-day chart
+    const chartData = [...recent].reverse();
+    chartEl.innerHTML = '';
+    if (!chartData.length) {
+      chartEl.innerHTML = '<div class="empty-state" style="grid-column:1/-1; padding:24px 0;">첫 수면 기록을 남기면<br>여기에 흐름이 그려져요.</div>';
+    } else {
+      const maxMin = Math.max(480, ...chartData.map(x => x.tst || 0));
+      while (chartData.length < 7) chartData.unshift(null);
+      chartData.forEach(item => {
+        const col = document.createElement('div');
+        col.className = 'bar-col';
+        if (!item) {
+          col.innerHTML = '<span class="bar-val"></span><div class="bar-fill" style="height:4px; opacity:0.15;"></div><span class="bar-day">-</span>';
+        } else {
+          const hPct = Math.max(8, Math.round(((item.tst || 0) / maxMin) * 72));
+          const hrs = ((item.tst || 0) / 60).toFixed(1);
+          col.innerHTML = `<span class="bar-val">${hrs}</span><div class="bar-fill" style="height:${hPct}px;"></div><span class="bar-day">${shortDate(item.date)}</span>`;
+        }
+        chartEl.appendChild(col);
+      });
+    }
+
+    if (!logs.length) {
+      logListEl.innerHTML = '<div class="empty-state">아직 저장된 수면 일기가 없어요.</div>';
+      return;
+    }
+
+    logListEl.innerHTML = '';
+    logs.forEach(item => {
+      const card = document.createElement('div');
+      card.className = 'log-card';
+      card.innerHTML = `
+        <div class="row-between">
+          <strong style="color:var(--moon); font-size:0.95rem;">${item.date}</strong>
+          <span style="color:var(--gold); font-size:0.86rem; font-variant-numeric:tabular-nums;">${fmtHours(item.tst || 0)} · 효율 ${item.eff || 0}%</span>
+        </div>
+        <div style="font-size:0.83rem; color:var(--text-sub); margin-top:4px;">
+          ${item.bed} ~ ${item.wake} · 입면 ${item.latency}분 · 깸 ${item.awake}회(${item.waso}분) · 개운함 ${item.quality}/5
+        </div>
+      `;
+      if (item.memo) {
+        const m = document.createElement('div');
+        m.style.cssText = 'font-size:0.83rem; color:var(--text-muted); margin-top:5px;';
+        m.textContent = item.memo;
+        card.appendChild(m);
+      }
+      const del = document.createElement('button');
+      del.type = 'button';
+      del.className = 'icon-del';
+      del.style.cssText = 'margin:4px 0 -6px -8px; padding:0 8px;';
+      del.textContent = '삭제';
+      del.addEventListener('click', () => {
+        localStorage.removeItem(item.key);
+        renderLogs();
+      });
+      card.appendChild(del);
+      logListEl.appendChild(card);
+    });
+  }
+
+  saveLogBtn.addEventListener('click', () => {
+    const date = logDateEl.value || todayKey();
+    const bed = logBedEl.value;
+    const wake = logWakeEl.value;
+    const latency = Math.max(0, Number(logLatencyEl.value) || 0);
+    const awake = Math.max(0, Number(logAwakeEl.value) || 0);
+    const waso = Math.max(0, Number(logWasoEl.value) || 0);
+    const memo = logMemoEl.value.trim();
+    const { tib, tst, eff } = calcMetrics(bed, wake, latency, waso);
+
+    localStorage.setItem(`log:${date}`, JSON.stringify({
+      date, bed, wake, latency, awake, waso, quality: selectedQuality, memo, tib, tst, eff
+    }));
+    logMemoEl.value = '';
+    renderLogs();
+  });
+
+  renderLogs();
+})();
+</script>
+</body>
+</html>

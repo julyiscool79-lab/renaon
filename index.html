@@ -1,0 +1,263 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#3A2F49">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>심리상담센터 리나온 · 마음 돌봄 도구</title>
+<style>
+  :root {
+    --bg-deep: #3A2F49;
+    --bg-mid: #4A3E5C;
+    --surface: rgba(255, 255, 255, 0.08);
+    --surface-hover: rgba(255, 255, 255, 0.14);
+    --border: rgba(224, 204, 162, 0.24);
+    --border-strong: rgba(224, 204, 162, 0.55);
+    --text: #FAF7F3;
+    --sub: #E2D9EC;
+    --muted: #C2B6D1;
+    --gold: #E0CCA2;
+    --crisis: #B84242;
+    --crisis-hover: #9E3535;
+    --radius: 20px;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    min-height: 100%;
+    background: radial-gradient(circle at 20% 0%, #584A6C 0%, var(--bg-mid) 45%, var(--bg-deep) 100%);
+    color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Noto Sans KR", "Malgun Gothic", sans-serif;
+    line-height: 1.55;
+    -webkit-font-smoothing: antialiased;
+  }
+  .crisis-bar {
+    position: sticky;
+    top: 0;
+    z-index: 20;
+    background: rgba(184, 66, 66, 0.96);
+    backdrop-filter: blur(8px);
+    padding: 10px 16px;
+    padding-top: calc(10px + env(safe-area-inset-top, 0px));
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    font-size: 13px;
+    font-weight: 600;
+    color: #fff;
+    box-shadow: 0 2px 12px rgba(0, 0, 0, 0.25);
+  }
+  .crisis-bar a {
+    flex-shrink: 0;
+    text-decoration: none;
+    background: #fff;
+    color: #9E3535;
+    padding: 6px 12px;
+    border-radius: 999px;
+    font-weight: 700;
+    font-size: 13px;
+  }
+  .wrap {
+    max-width: 600px;
+    margin: 0 auto;
+    padding: 36px 20px calc(48px + env(safe-area-inset-bottom, 0px));
+  }
+  header {
+    text-align: center;
+    margin-bottom: 32px;
+  }
+  .badge {
+    display: inline-block;
+    font-size: 12px;
+    letter-spacing: 0.14em;
+    color: var(--gold);
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    padding: 5px 14px;
+    margin-bottom: 14px;
+    background: rgba(224, 204, 162, 0.08);
+  }
+  h1 {
+    font-size: 28px;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    margin-bottom: 8px;
+  }
+  .slogan {
+    color: var(--gold);
+    font-size: 16px;
+    font-weight: 500;
+    margin-bottom: 10px;
+  }
+  .intro {
+    color: var(--sub);
+    font-size: 14px;
+    max-width: 420px;
+    margin: 0 auto;
+  }
+  .grid {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    margin-bottom: 28px;
+  }
+  .card {
+    display: flex;
+    align-items: flex-start;
+    gap: 16px;
+    text-decoration: none;
+    color: inherit;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 20px 18px;
+    transition: transform 0.15s ease, background 0.15s ease, border-color 0.15s ease;
+  }
+  .card:hover, .card:active {
+    background: var(--surface-hover);
+    border-color: var(--border-strong);
+    transform: translateY(-2px);
+  }
+  .icon {
+    width: 52px;
+    height: 52px;
+    border-radius: 16px;
+    display: grid;
+    place-items: center;
+    font-size: 26px;
+    flex-shrink: 0;
+    background: rgba(224, 204, 162, 0.14);
+    border: 1px solid rgba(224, 204, 162, 0.28);
+  }
+  .card-body { flex: 1; min-width: 0; }
+  .card-title {
+    font-size: 17px;
+    font-weight: 700;
+    margin-bottom: 4px;
+    color: var(--text);
+  }
+  .card-desc {
+    font-size: 13.5px;
+    color: var(--sub);
+    margin-bottom: 8px;
+  }
+  .card-meta {
+    font-size: 12px;
+    color: var(--gold);
+    font-weight: 600;
+  }
+  .privacy {
+    background: rgba(255, 255, 255, 0.05);
+    border: 1px solid rgba(224, 204, 162, 0.18);
+    border-radius: 16px;
+    padding: 16px 18px;
+    font-size: 13px;
+    color: var(--sub);
+    margin-bottom: 14px;
+  }
+  .privacy strong { color: var(--gold); }
+  details {
+    background: rgba(255, 255, 255, 0.05);
+    border: 1px solid rgba(224, 204, 162, 0.18);
+    border-radius: 16px;
+    padding: 14px 18px;
+    font-size: 13px;
+    color: var(--sub);
+  }
+  summary {
+    cursor: pointer;
+    font-weight: 600;
+    color: var(--text);
+    list-style: none;
+  }
+  summary::-webkit-details-marker { display: none; }
+  summary::after {
+    content: " ＋";
+    color: var(--gold);
+    float: right;
+  }
+  details[open] summary::after { content: " －"; }
+  details .guide {
+    margin-top: 12px;
+    padding-top: 12px;
+    border-top: 1px solid rgba(224, 204, 162, 0.16);
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  footer {
+    text-align: center;
+    margin-top: 32px;
+    font-size: 12px;
+    color: var(--muted);
+    line-height: 1.7;
+  }
+  footer strong { color: var(--sub); }
+</style>
+</head>
+<body>
+  <div class="crisis-bar">
+    <span>지금 너무 힘들거나 위험하다면 혼자 있지 마세요 (24시간)</span>
+    <a href="tel:109">109 전화하기</a>
+  </div>
+
+  <main class="wrap">
+    <header>
+      <div class="badge">RE:NAON · MIND CARE</div>
+      <h1>심리상담센터 리나온</h1>
+      <p class="slogan">다시, 나로 온전히</p>
+      <p class="intro">앱 설치나 회원가입 없이 바로 열어 쓰고, 기록은 내 휴대폰 브라우저에만 안전하게 저장되는 마음 돌봄 도구 3종입니다.</p>
+    </header>
+
+    <section class="grid" aria-label="마음 돌봄 도구 목록">
+      <a class="card" href="./rebloom/">
+        <div class="icon" aria-hidden="true">🌸</div>
+        <div class="card-body">
+          <div class="card-title">불안 안정화: Re:Bloom</div>
+          <div class="card-desc">호흡 리듬 타이머, 5-4-3-2-1 감각 접지, 안전한 마음 머무르기</div>
+          <div class="card-meta">바로 열기 →</div>
+        </div>
+      </a>
+
+      <a class="card" href="./night/">
+        <div class="icon" aria-hidden="true">🌙</div>
+        <div class="card-body">
+          <div class="card-title">불면 수면케어: 밤의 쉼</div>
+          <div class="card-desc">수면 호흡·자연 소리(빗소리·파도·산들바람·브라운 노이즈), 생각 맡기기, 몸 풀기, 수면 일기</div>
+          <div class="card-meta">바로 열기 →</div>
+        </div>
+      </a>
+
+      <a class="card" href="./safety/">
+        <div class="icon" aria-hidden="true">🛡️</div>
+        <div class="card-body">
+          <div class="card-title">마음응급 안전계획: 곁에</div>
+          <div class="card-desc">6단계 안전계획, 15분 충동 유예 타이머, 살 이유 카드 저장·인쇄, 24시간 도움 창구</div>
+          <div class="card-meta">바로 열기 →</div>
+        </div>
+      </a>
+    </section>
+
+    <div class="privacy">
+      <strong>🔒 개인 기록 보호</strong><br>
+      입력하신 호흡·수면·안전계획 기록은 외부 서버나 상담센터로 전송되지 않고, <strong>지금 사용 중인 휴대폰 브라우저 안(localStorage)에만</strong> 저장됩니다. 브라우저 방문 기록/데이터를 지우면 함께 초기화됩니다.
+    </div>
+
+    <details>
+      <summary>휴대폰 홈 화면에 앱처럼 추가하는 방법</summary>
+      <div class="guide">
+        <div><strong>아이폰 (Safari)</strong>: 아래 공유 버튼(□↑) → <strong>‘홈 화면에 추가’</strong> → 추가</div>
+        <div><strong>안드로이드 (Chrome)</strong>: 오른쪽 위 메뉴(⋮) → <strong>‘홈 화면에 추가’</strong> → 설치/추가</div>
+        <div style="color: var(--muted); font-size: 12px;">※ 카카오톡 안에서 열렸다면 ‘다른 브라우저로 열기’로 Safari/Chrome에서 추가하시면 가장 편합니다.</div>
+      </div>
+    </details>
+
+    <footer>
+      <strong>심리상담센터 리나온 (Re:Naon)</strong><br>
+      AEDP®는 AEDP® Institute의 등록상표입니다. 본 도구는 전문 상담·치료를 보조하기 위한 자기돌봄 자료입니다.
+    </footer>
+  </main>
+</body>
+</html>

@@ -1,0 +1,1378 @@
+<!DOCTYPE html>
+<html lang="ko" data-wide>
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>마음응급 안전계획: 곁에</title>
+<style>
+  /*
+    Look of its own:
+    1) A steady lighthouse room during a storm — deep slate-teal dusk, warm lantern amber
+    2) A pocket-sized folded safety card carried in a coat pocket
+    3) A quiet wooden bench under evening trees
+    Chosen: Steady calm slate-sage refuge with clear, unmistakably warm emergency action buttons.
+    Ground: #162226 -> #1E2E33. Calm, grounding, high contrast, zero harshness.
+  */
+
+  :root {
+    --bg-deep: #3A2F49;
+    --bg-mid: #4A3E5C;
+    --surface: rgba(88, 74, 108, 0.72);
+    --surface-strong: rgba(98, 82, 120, 0.88);
+    --border: rgba(224, 204, 162, 0.24);
+    --border-strong: rgba(224, 204, 162, 0.56);
+    --text: #FAF7F3;
+    --text-sub: #E2D9EC;
+    --text-muted: #C2B6D1;
+    --sage: #D4C5E2;
+    --amber: #E0CCA2;
+    --crisis-bg: #B84242;
+    --crisis-bg-press: #9E3535;
+    --safe-green: #699C8A;
+    --radius: 18px;
+    --safe-bottom: env(safe-area-inset-bottom, 0px);
+    --nav-h: 72px;
+  }
+
+  * {
+    box-sizing: border-box;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  html, body {
+    margin: 0;
+    padding: 0;
+    min-height: 100%;
+    background: linear-gradient(180deg, #4A3E5C 0%, #3F3450 55%, #2E253B 100%);
+    color: var(--text);
+    font-family: "Pretendard", -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", sans-serif;
+    line-height: 1.55;
+    overflow-x: hidden;
+  }
+
+  .app-shell {
+    max-width: 680px;
+    margin: 0 auto;
+    padding: 16px 16px calc(var(--nav-h) + var(--safe-bottom) + 28px);
+    min-width: 0;
+  }
+
+  /* Persistent top crisis bar */
+  .crisis-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    background: rgba(184, 66, 66, 0.2);
+    border: 1px solid rgba(235, 122, 122, 0.45);
+    border-radius: 16px;
+    padding: 11px 13px;
+    margin-bottom: 16px;
+  }
+
+  .crisis-bar-text {
+    font-size: 0.85rem;
+    color: #FBEAEA;
+    line-height: 1.38;
+  }
+  .crisis-bar-text strong {
+    display: block;
+    font-size: 0.92rem;
+    color: #FFFFFF;
+  }
+
+  .crisis-call-btn {
+    flex-shrink: 0;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 44px;
+    padding: 0 15px;
+    border-radius: 12px;
+    background: var(--crisis-bg);
+    color: #FFFFFF;
+    text-decoration: none;
+    font-weight: 700;
+    font-size: 0.9rem;
+    white-space: nowrap;
+  }
+  .crisis-call-btn:active { background: var(--crisis-bg-press); }
+
+  header.top {
+    margin-bottom: 16px;
+  }
+  header.top h1 {
+    margin: 0;
+    font-family: "Hahmlet", serif;
+    font-size: 1.5rem;
+    font-weight: 600;
+    color: #F5F2EA;
+    letter-spacing: -0.02em;
+  }
+  header.top p {
+    margin: 4px 0 0;
+    font-size: 0.88rem;
+    color: var(--text-sub);
+  }
+
+  .panel { display: none; animation: fadeIn 220ms ease; }
+  .panel.active { display: block; }
+  @keyframes fadeIn {
+    from { opacity: 0; transform: translateY(5px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 17px;
+    margin-bottom: 13px;
+  }
+
+  .card-title {
+    margin: 0 0 6px;
+    font-family: "Hahmlet", serif;
+    font-size: 1.05rem;
+    font-weight: 600;
+    color: #F6F1E4;
+  }
+  .card-sub {
+    margin: 0 0 13px;
+    font-size: 0.87rem;
+    color: var(--text-sub);
+  }
+
+  /* 15-min wave timer */
+  .wave-stage {
+    text-align: center;
+    padding: 12px 8px 6px;
+  }
+  .wave-clock {
+    font-size: 2.8rem;
+    font-weight: 700;
+    color: var(--amber);
+    font-variant-numeric: tabular-nums;
+    letter-spacing: 0.02em;
+    line-height: 1.15;
+    margin: 6px 0;
+  }
+  .wave-bar-track {
+    width: 100%;
+    height: 10px;
+    border-radius: 999px;
+    background: rgba(255,255,255,0.08);
+    overflow: hidden;
+    margin: 12px 0 14px;
+  }
+  .wave-bar-fill {
+    height: 100%;
+    width: 0%;
+    background: linear-gradient(90deg, var(--sage), var(--amber));
+    border-radius: 999px;
+    transition: width 500ms linear;
+  }
+
+  .btn-row {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+
+  .btn {
+    min-height: 46px;
+    padding: 0 16px;
+    border-radius: 13px;
+    border: 1px solid var(--border);
+    background: rgba(255,255,255,0.06);
+    color: var(--text);
+    font-family: inherit;
+    font-size: 0.92rem;
+    font-weight: 600;
+    cursor: pointer;
+    flex: 1;
+    white-space: nowrap;
+  }
+  .btn:active { transform: scale(0.98); }
+  .btn.primary {
+    background: var(--sage);
+    border-color: var(--sage);
+    color: #10201C;
+  }
+  .btn.amber {
+    background: var(--amber);
+    border-color: var(--amber);
+    color: #231C0F;
+  }
+  .btn.ghost {
+    background: transparent;
+    color: var(--text-sub);
+  }
+  .btn.full { width: 100%; }
+
+  /* Quick breathing pill */
+  .breath-box {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 14px;
+    border-radius: 15px;
+    background: rgba(18, 28, 32, 0.55);
+    border: 1px solid var(--border);
+  }
+  .breath-state {
+    font-size: 1rem;
+    font-weight: 600;
+    color: var(--amber);
+  }
+  .breath-hint {
+    font-size: 0.84rem;
+    color: var(--text-sub);
+  }
+
+  /* Checklist items */
+  .check-list {
+    display: flex;
+    flex-direction: column;
+    gap: 9px;
+  }
+  .check-item {
+    display: flex;
+    align-items: flex-start;
+    gap: 11px;
+    padding: 12px 13px;
+    border-radius: 13px;
+    background: rgba(255,255,255,0.04);
+    border: 1px solid rgba(255,255,255,0.07);
+    cursor: pointer;
+    text-align: left;
+    color: var(--text);
+    font-family: inherit;
+    font-size: 0.9rem;
+    width: 100%;
+    min-height: 48px;
+  }
+  .check-item.checked {
+    background: rgba(143, 185, 170, 0.14);
+    border-color: rgba(143, 185, 170, 0.45);
+  }
+  .check-dot {
+    flex-shrink: 0;
+    width: 24px;
+    height: 24px;
+    border-radius: 7px;
+    border: 1.5px solid var(--sage);
+    display: grid;
+    place-items: center;
+    font-size: 0.85rem;
+    font-weight: 700;
+    color: #10201C;
+    margin-top: 1px;
+  }
+  .check-item.checked .check-dot {
+    background: var(--sage);
+  }
+
+  /* Inputs */
+  textarea, input[type="text"], input[type="tel"] {
+    width: 100%;
+    background: rgba(14, 22, 25, 0.65);
+    border: 1px solid var(--border);
+    border-radius: 13px;
+    color: var(--text);
+    font-family: inherit;
+    font-size: 0.93rem;
+    padding: 11px 13px;
+    min-height: 46px;
+    outline: none;
+  }
+  textarea {
+    min-height: 76px;
+    resize: vertical;
+  }
+  textarea:focus, input:focus {
+    border-color: var(--border-strong);
+  }
+
+  .step-tag {
+    display: inline-block;
+    font-size: 0.78rem;
+    font-weight: 700;
+    color: #10201C;
+    background: var(--sage);
+    padding: 2px 9px;
+    border-radius: 999px;
+    margin-bottom: 6px;
+  }
+
+  .saved-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 11px 12px;
+    border-radius: 12px;
+    background: rgba(255,255,255,0.04);
+    border: 1px solid rgba(255,255,255,0.07);
+    margin-top: 8px;
+  }
+  .saved-row-main {
+    min-width: 0;
+    flex: 1;
+    word-break: break-word;
+  }
+  .saved-row-main strong {
+    display: block;
+    font-size: 0.93rem;
+    color: var(--text);
+  }
+  .saved-row-main span {
+    font-size: 0.82rem;
+    color: var(--text-sub);
+  }
+
+  .mini-call {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 40px;
+    padding: 0 12px;
+    border-radius: 10px;
+    background: var(--safe-green);
+    color: #FFFFFF;
+    text-decoration: none;
+    font-size: 0.84rem;
+    font-weight: 600;
+    white-space: nowrap;
+  }
+
+  .del-btn {
+    min-width: 44px;
+    min-height: 44px;
+    border: none;
+    background: transparent;
+    color: var(--text-muted);
+    font-size: 0.82rem;
+    cursor: pointer;
+    padding: 0 6px;
+  }
+
+  .contact-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+    margin-bottom: 8px;
+  }
+  @media (max-width: 420px) {
+    .contact-grid { grid-template-columns: 1fr; }
+  }
+
+  /* Hotline cards */
+  .hotline-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 14px;
+    border-radius: 14px;
+    background: rgba(18, 28, 32, 0.58);
+    border: 1px solid var(--border);
+    margin-bottom: 10px;
+  }
+  .hotline-item strong {
+    display: block;
+    font-size: 0.98rem;
+    color: #FFFFFF;
+  }
+  .hotline-item span {
+    display: block;
+    font-size: 0.83rem;
+    color: var(--text-sub);
+  }
+  .hotline-btn {
+    flex-shrink: 0;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 44px;
+    padding: 0 15px;
+    border-radius: 12px;
+    background: var(--amber);
+    color: #211A0E;
+    text-decoration: none;
+    font-weight: 700;
+    font-size: 0.9rem;
+    white-space: nowrap;
+  }
+  .hotline-btn.urgent {
+    background: var(--crisis-bg);
+    color: #FFFFFF;
+  }
+
+  .note-box {
+    font-size: 0.84rem;
+    color: var(--text-sub);
+    padding: 12px 14px;
+    border-radius: 13px;
+    background: rgba(235, 198, 138, 0.08);
+    border: 1px solid rgba(235, 198, 138, 0.25);
+    line-height: 1.5;
+  }
+
+  .reason-export-preview {
+    margin-top: 12px;
+    border-radius: 14px;
+    overflow: hidden;
+    border: 1px solid var(--border);
+    background: rgba(14, 22, 25, 0.55);
+    padding: 10px;
+    text-align: center;
+  }
+  .reason-export-preview canvas {
+    max-width: 100%;
+    height: auto;
+    border-radius: 10px;
+    display: block;
+    margin: 0 auto;
+    box-shadow: 0 8px 24px rgba(0,0,0,0.32);
+  }
+  .reason-export-preview.checker canvas {
+    background-color: #2b3036;
+    background-image:
+      linear-gradient(45deg, #3c424a 25%, transparent 25%),
+      linear-gradient(-45deg, #3c424a 25%, transparent 25%),
+      linear-gradient(45deg, transparent 75%, #3c424a 75%),
+      linear-gradient(-45deg, transparent 75%, #3c424a 75%);
+    background-size: 18px 18px;
+    background-position: 0 0, 0 9px, 9px -9px, -9px 0;
+  }
+  .theme-row {
+    display: flex;
+    gap: 8px;
+    margin: 10px 0 12px;
+  }
+  .theme-chip {
+    flex: 1;
+    min-height: 44px;
+    border-radius: 11px;
+    border: 1px solid var(--border);
+    background: rgba(255,255,255,0.04);
+    color: var(--text-sub);
+    font-family: inherit;
+    font-size: 0.8rem;
+    cursor: pointer;
+    padding: 0 6px;
+    white-space: nowrap;
+  }
+  .theme-chip.selected {
+    border-color: var(--amber);
+    background: rgba(235, 198, 138, 0.16);
+    color: #FFFFFF;
+    font-weight: 600;
+  }
+  .download-link-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 46px;
+    padding: 0 16px;
+    border-radius: 13px;
+    background: var(--amber);
+    color: #231C0F;
+    font-weight: 700;
+    font-size: 0.92rem;
+    text-decoration: none;
+    flex: 1;
+    white-space: nowrap;
+  }
+
+  @media print {
+    body { background: #fff !important; color: #000 !important; }
+    .crisis-bar, header.top, nav.bottom-nav, footer.brand-footer,
+    #panel-now, #panel-plan, #panel-help,
+    #panel-reasons > .card:not(:last-child),
+    .theme-row, .btn-row, .card-title, .card-sub {
+      display: none !important;
+    }
+    .app-shell { padding: 0 !important; max-width: none !important; }
+    #panel-reasons { display: block !important; }
+    #panel-reasons > .card:last-child { border: none !important; background: transparent !important; padding: 0 !important; margin: 0 !important; }
+    .reason-export-preview { border: none !important; background: transparent !important; padding: 0 !important; margin: 0 !important; }
+    #reasonCanvas { box-shadow: none !important; max-width: 100% !important; border-radius: 0 !important; }
+  }
+
+  footer.brand-footer {
+    text-align: center;
+    margin-top: 20px;
+    padding: 12px 8px 6px;
+    font-size: 0.78rem;
+    color: var(--text-muted);
+    line-height: 1.6;
+  }
+  footer.brand-footer strong {
+    color: var(--text-sub);
+    font-weight: 500;
+  }
+
+  /* Bottom Nav */
+  nav.bottom-nav {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 20;
+    background: rgba(17, 26, 29, 0.96);
+    border-top: 1px solid var(--border);
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+    padding-bottom: var(--safe-bottom);
+  }
+  .nav-inner {
+    max-width: 680px;
+    margin: 0 auto;
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    min-width: 0;
+  }
+  .nav-btn {
+    min-height: 62px;
+    border: none;
+    background: transparent;
+    color: var(--text-muted);
+    font-family: inherit;
+    font-size: 0.75rem;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 3px;
+    cursor: pointer;
+    padding: 6px 2px;
+  }
+  .nav-btn .ico { font-size: 1.15rem; line-height: 1; }
+  .nav-btn.active { color: var(--amber); font-weight: 600; }
+
+  @media (min-width: 760px) {
+    .app-shell, .nav-inner { max-width: 760px; }
+  }
+</style>
+</head>
+<body>
+<div class="app-shell">
+  <!-- Persistent Crisis Hotline Bar -->
+  <div class="crisis-bar" role="region" aria-label="긴급 상담 전화">
+    <div class="crisis-bar-text">
+      <strong>혼자 버티지 않아도 돼요</strong>
+      24시간 무료 상담 · 지금 바로 연결
+    </div>
+    <a class="crisis-call-btn" href="tel:109">📞 109</a>
+  </div>
+
+  <header class="top">
+    <h1>마음응급 안전계획: 곁에</h1>
+    <p>충동이 파도처럼 밀려올 때, 지금 이 순간을 안전하게 건너는 도구</p>
+  </header>
+
+  <!-- TAB 1: 지금 버티기 -->
+  <section class="panel active" id="panel-now">
+    <div class="card">
+      <h2 class="card-title">딱 15분만 미뤄 보기</h2>
+      <p class="card-sub">가장 거센 충동은 파도처럼 올라왔다가 반드시 내려갑니다. 지금 결정을 내리지 않아도 괜찮아요.</p>
+      <div class="wave-stage">
+        <div class="wave-clock" id="waveClock">15:00</div>
+        <div class="wave-bar-track"><div class="wave-bar-fill" id="waveFill"></div></div>
+        <div class="btn-row">
+          <button type="button" class="btn amber" id="waveStartBtn">15분 버티기 시작</button>
+          <button type="button" class="btn ghost" id="waveResetBtn">초기화</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2 class="card-title">1분 빠른 진정 호흡 (4-6)</h2>
+      <p class="card-sub">날숨을 들숨보다 길게 내쉬면 몸의 긴장 신호가 천천히 낮아집니다.</p>
+      <div class="breath-box">
+        <div>
+          <div class="breath-state" id="quickBreathLabel">준비</div>
+          <div class="breath-hint" id="quickBreathHint">버튼을 눌러 4초 들이쉬고 6초 내쉬어요.</div>
+        </div>
+        <button type="button" class="btn primary" style="flex:0 0 auto;" id="quickBreathBtn">시작</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2 class="card-title">지금 당장 몸을 진정시키는 체크</h2>
+      <p class="card-sub">가장 쉬운 것 하나만 눌러 해 보세요.</p>
+      <div class="check-list" id="tippList">
+        <button type="button" class="check-item" data-tipp="cold">
+          <span class="check-dot"></span>
+          <span><strong>찬물 세수 · 얼음 팩으로 눈가·손목 식히기</strong> — 얼음을 손에 쥐거나 찬물·얼음 팩을 눈가와 손목에 15~30초 대면 심장 박동이 빠르게 안정돼요.</span>
+        </button>
+        <button type="button" class="check-item" data-tipp="ground">
+          <span class="check-dot"></span>
+          <span><strong>눈에 보이는 물건 3개 이름 대기</strong> — 바닥에 발바닥이 닿은 느낌도 함께 느껴 보세요.</span>
+        </button>
+        <button type="button" class="check-item" data-tipp="move">
+          <span class="check-dot"></span>
+          <span><strong>위험한 물건에서 멀어져 다른 공간으로 이동하기</strong> — 거실, 밝은 곳, 사람이 있는 곳으로 옮겨 보세요.</span>
+        </button>
+        <button type="button" class="check-item" data-tipp="reach">
+          <span class="check-dot"></span>
+          <span><strong>누군가에게 짧은 한 줄 보내기</strong> — "지금 좀 힘들어, 잠깐 통화될까?"만 보내도 충분해요.</span>
+        </button>
+      </div>
+    </div>
+  </section>
+
+  <!-- TAB 2: 나의 안전계획 (Stanley-Brown 6단계) -->
+  <section class="panel" id="panel-plan">
+    <div class="note-box" style="margin-bottom:12px;">
+      이 안전계획은 평소 마음이 비교적 차분할 때 상담자와 함께 미리 적어 두는 카드예요. 각 칸에 적으면 자동으로 저장됩니다.
+    </div>
+
+    <div class="card">
+      <span class="step-tag">1단계</span>
+      <h2 class="card-title">나의 경고 신호</h2>
+      <p class="card-sub">위기가 다가올 때 나타나는 생각·감정·몸의 변화</p>
+      <textarea id="sp_step1" placeholder="예: 잠을 못 자고 무기력해짐, 모든 게 끝났다는 생각이 반복됨, 혼자 있으려 함"></textarea>
+    </div>
+
+    <div class="card">
+      <span class="step-tag">2단계</span>
+      <h2 class="card-title">혼자 해 볼 수 있는 대처 활동</h2>
+      <p class="card-sub">다른 사람 없이도 잠시 숨을 돌릴 수 있는 안전한 행동</p>
+      <textarea id="sp_step2" placeholder="예: 따뜻한 샤워, 좋아하는 음악 듣기, 밖에서 10분 걷기, 반려동물 쓰다듬기"></textarea>
+    </div>
+
+    <div class="card">
+      <span class="step-tag">3단계</span>
+      <h2 class="card-title">마음을 돌려 주는 사람 · 장소</h2>
+      <p class="card-sub">대화 주제를 바꾸거나 잠시 머물기 좋은 안전한 곳</p>
+      <textarea id="sp_step3" placeholder="예: 자주 가는 카페, 도서관, 공원 벤치, 편한 친구와 가벼운 수다"></textarea>
+    </div>
+
+    <div class="card">
+      <span class="step-tag">4단계</span>
+      <h2 class="card-title">도움을 청할 수 있는 믿는 사람</h2>
+      <p class="card-sub">이름과 전화번호를 저장해 두면 위기 때 한 번에 전화를 걸 수 있어요.</p>
+      <div class="contact-grid">
+        <input type="text" id="trustedName" placeholder="이름 (예: 가족, 친구)">
+        <input type="tel" id="trustedPhone" placeholder="전화번호 (예: 010-0000-0000)">
+      </div>
+      <button type="button" class="btn primary full" id="addTrustedBtn">연락처 저장</button>
+      <div id="trustedList"></div>
+    </div>
+
+    <div class="card">
+      <span class="step-tag">5단계</span>
+      <h2 class="card-title">전문가 · 상담 기관 연락처</h2>
+      <p class="card-sub">담당 상담사님, 병원, 지역 정신건강복지센터 번호를 적어 두세요.</p>
+      <textarea id="sp_step5" placeholder="예: 담당 상담사님, 병원, 지역 정신건강복지센터 연락처"></textarea>
+    </div>
+
+    <div class="card">
+      <span class="step-tag">6단계</span>
+      <h2 class="card-title">주변 환경 안전하게 정리하기</h2>
+      <p class="card-sub">스스로를 다치게 할 수 있는 물건·상황을 미리 멀리 두는 약속</p>
+      <textarea id="sp_step6" placeholder="예: 위험한 물건은 가족에게 맡기기, 술 마신 채 혼자 있지 않기"></textarea>
+    </div>
+
+    <div class="card">
+      <span class="step-tag">함께 연결</span>
+      <h2 class="card-title">누구에게 말했나요?</h2>
+      <p class="card-sub">이 안전계획이나 지금 마음을 나눈 사람을 남겨 두면, 혼자 감당하지 않고 있다는 확인이 돼요.</p>
+
+      <div id="shareQuickPick" style="display:flex; flex-wrap:wrap; gap:6px; margin-bottom:8px;"></div>
+
+      <div class="contact-grid">
+        <input type="text" id="sharedWho" placeholder="누구에게 말했나요? (예: 엄마, 친구, 상담사님)">
+        <input type="text" id="sharedHow" placeholder="방법/약속 (예: 카톡으로 알림, 통화하기로)">
+      </div>
+      <div class="btn-row" style="margin-bottom:8px;">
+        <button type="button" class="btn primary" id="addSharedBtn">연결 기록 남기기</button>
+      </div>
+      <div class="note-box" style="margin-bottom:10px; user-select:text; -webkit-user-select:text;">
+        <strong style="display:block; margin-bottom:3px; font-size:0.8rem; color:var(--amber);">보낼 말 예시 (길게 눌러 복사)</strong>
+        “요즘 좀 힘든 날이 있어서 나만의 안전계획을 정리해 두었어. 정말 힘들어질 때 네게 먼저 연락해도 될까?”
+      </div>
+      <div id="sharedList"></div>
+    </div>
+  </section>
+
+  <!-- TAB 3: 살 이유 · 붙잡을 것들 -->
+  <section class="panel" id="panel-reasons">
+    <div class="card">
+      <h2 class="card-title">나를 붙잡아 주는 것들</h2>
+      <p class="card-sub">지금은 아무것도 안 느껴져도 괜찮아요. 괜찮았던 날의 내가 남긴 작은 이유들을 모아 두는 곳이에요.</p>
+      <textarea id="reasonInput" placeholder="예: 아직 가 보지 못한 계절, 나를 기다리는 사람/반려동물, 내일 마실 따뜻한 차 한 잔"></textarea>
+      <button type="button" class="btn amber full" style="margin-top:9px;" id="addReasonBtn">소중히 보관하기</button>
+      <div id="reasonList" style="margin-top:10px;"></div>
+    </div>
+
+    <div class="card">
+      <h2 class="card-title">힘든 나에게 건네는 한 문장</h2>
+      <p class="card-sub">가장 믿는 친구에게 하듯, 짧고 따뜻한 말을 남겨 두세요.</p>
+      <textarea id="kindNote" placeholder="예: 오늘 여기까지 버틴 것만으로도 충분히 잘했어. 지금 이 밤이 전부는 아니야."></textarea>
+    </div>
+
+    <div class="card">
+      <h2 class="card-title">카드 · 폰 배경으로 저장하기</h2>
+      <p class="card-sub">적어 둔 <strong>살 이유</strong>와 <strong>나에게 건네는 한 문장</strong>을 예쁜 이미지로 만들어 지갑이나 폰 배경에 두고, 필요할 때 바로 꺼내 볼 수 있어요.</p>
+
+      <div class="theme-row" id="cardFormatRow">
+        <button type="button" class="theme-chip selected" data-format="card">명함 카드 (가로)</button>
+        <button type="button" class="theme-chip" data-format="wallpaper">폰 배경 (세로)</button>
+      </div>
+
+      <div class="theme-row" id="cardThemeRow">
+        <button type="button" class="theme-chip selected" data-theme="slate">슬레이트</button>
+        <button type="button" class="theme-chip" data-theme="plum">플럼·삶</button>
+        <button type="button" class="theme-chip" data-theme="ivory">아이보리</button>
+        <button type="button" class="theme-chip" data-theme="transparent">투명</button>
+      </div>
+
+      <div class="reason-export-preview">
+        <canvas id="reasonCanvas" width="1063" height="591"></canvas>
+      </div>
+
+      <div class="btn-row" style="margin-top:12px;">
+        <a id="downloadCardLink" class="download-link-btn" download="my-reasons-card.png" href="#">이미지 저장 / 공유</a>
+        <button type="button" class="btn ghost" id="refreshCardBtn">미리보기 갱신</button>
+      </div>
+      <div class="btn-row" style="margin-top:8px;">
+        <button type="button" class="btn full" id="printCardBtn">바로 인쇄하기</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- TAB 4: 도움 창구 -->
+  <section class="panel" id="panel-help">
+    <div class="card">
+      <h2 class="card-title">내가 저장한 믿는 사람</h2>
+      <p class="card-sub">안전계획 4단계에 적어 둔 연락처에서 바로 전화를 걸 수 있어요.</p>
+      <div id="helpTrustedList"></div>
+    </div>
+
+    <div class="card">
+      <h2 class="card-title">24시간 무료 도움 창구</h2>
+      <p class="card-sub">비밀이 보장되며, 지금 바로 누르면 연결됩니다.</p>
+
+      <div class="hotline-item">
+        <div>
+          <strong>자살예방상담전화 109</strong>
+          <span>24시간 무료 · 전국 어디서나</span>
+        </div>
+        <a class="hotline-btn urgent" href="tel:109">전화 걸기</a>
+      </div>
+
+      <div class="hotline-item">
+        <div>
+          <strong>응급 구조 119</strong>
+          <span>지금 당장 안전이 위험할 때</span>
+        </div>
+        <a class="hotline-btn urgent" href="tel:119">119 연결</a>
+      </div>
+
+      <div class="hotline-item">
+        <div>
+          <strong>경찰 긴급신고 112</strong>
+          <span>즉각적인 보호·출동이 필요할 때</span>
+        </div>
+        <a class="hotline-btn urgent" href="tel:112">112 연결</a>
+      </div>
+
+      <div class="hotline-item">
+        <div>
+          <strong>정신건강상담전화 1577-0199</strong>
+          <span>24시간 무료 · 지역 정신건강복지센터 연결</span>
+        </div>
+        <a class="hotline-btn" href="tel:15770199">전화 걸기</a>
+      </div>
+
+      <div class="hotline-item">
+        <div>
+          <strong>청소년전화 1388</strong>
+          <span>24시간 무료 · 청소년 및 보호자 상담</span>
+        </div>
+        <a class="hotline-btn" href="tel:1388">전화 걸기</a>
+      </div>
+
+      <div class="note-box">
+        <strong>중요 안내</strong><br>
+        이 앱은 전문적인 치료·응급 개입을 대신하지 않으며, 안전계획을 돕기 위한 보조 도구입니다. 지금 자신을 해칠 것 같다면 주저하지 말고 <strong>109</strong> 또는 <strong>119</strong>에 연락하거나 가까운 응급실로 이동해 주세요.
+      </div>
+    </div>
+  </section>
+
+  <footer class="brand-footer">
+    <strong>by Dr. 김지유 · 심리상담센터 리나온</strong><br>
+    안전계획의 내용은 함께 쓰는 링크로 공유하지 마시고, 각자 개인 사본으로 보관해 주세요.
+  </footer>
+</div>
+
+<nav class="bottom-nav" aria-label="주요 메뉴">
+  <div class="nav-inner">
+    <button type="button" class="nav-btn active" data-tab="now">
+      <span class="ico">🆘</span>
+      <span>지금 버티기</span>
+    </button>
+    <button type="button" class="nav-btn" data-tab="plan">
+      <span class="ico">🛡️</span>
+      <span>안전계획</span>
+    </button>
+    <button type="button" class="nav-btn" data-tab="reasons">
+      <span class="ico">🌿</span>
+      <span>살 이유</span>
+    </button>
+    <button type="button" class="nav-btn" data-tab="help">
+      <span class="ico">📞</span>
+      <span>도움 창구</span>
+    </button>
+  </div>
+</nav>
+
+<script>
+(() => {
+  // ===== Tabs =====
+  const navBtns = document.querySelectorAll('.nav-btn');
+  const panels = document.querySelectorAll('.panel');
+  function switchTab(tab) {
+    navBtns.forEach(b => b.classList.toggle('active', b.dataset.tab === tab));
+    panels.forEach(p => p.classList.toggle('active', p.id === `panel-${tab}`));
+    try { sessionStorage.setItem('safety_plan_tab', tab); } catch {}
+  }
+  navBtns.forEach(b => b.addEventListener('click', () => switchTab(b.dataset.tab)));
+  try {
+    const savedTab = sessionStorage.getItem('safety_plan_tab');
+    if (savedTab && document.getElementById(`panel-${savedTab}`)) switchTab(savedTab);
+  } catch {}
+
+  // ===== 15-minute Wave Timer =====
+  const TOTAL = 15 * 60;
+  let waveLeft = TOTAL;
+  let waveTimer = null;
+  const waveClock = document.getElementById('waveClock');
+  const waveFill = document.getElementById('waveFill');
+  const waveStartBtn = document.getElementById('waveStartBtn');
+  const waveResetBtn = document.getElementById('waveResetBtn');
+
+  function renderWave() {
+    const mm = String(Math.floor(waveLeft / 60)).padStart(2, '0');
+    const ss = String(waveLeft % 60).padStart(2, '0');
+    waveClock.textContent = `${mm}:${ss}`;
+    const pct = ((TOTAL - waveLeft) / TOTAL) * 100;
+    waveFill.style.width = `${Math.max(0, Math.min(100, pct))}%`;
+  }
+  renderWave();
+
+  waveStartBtn.addEventListener('click', () => {
+    if (waveTimer) {
+      clearInterval(waveTimer);
+      waveTimer = null;
+      waveStartBtn.textContent = '계속하기';
+      return;
+    }
+    if (waveLeft <= 0) waveLeft = TOTAL;
+    waveStartBtn.textContent = '잠시 멈춤';
+    waveTimer = setInterval(() => {
+      waveLeft -= 1;
+      if (waveLeft <= 0) {
+        waveLeft = 0;
+        clearInterval(waveTimer);
+        waveTimer = null;
+        waveStartBtn.textContent = '다시 15분';
+      }
+      renderWave();
+    }, 1000);
+  });
+
+  waveResetBtn.addEventListener('click', () => {
+    clearInterval(waveTimer);
+    waveTimer = null;
+    waveLeft = TOTAL;
+    waveStartBtn.textContent = '15분 버티기 시작';
+    renderWave();
+  });
+
+  // ===== Quick 4-6 Breathing =====
+  let qbTimer = null;
+  let qbPhase = 'in';
+  let qbSec = 4;
+  const qbBtn = document.getElementById('quickBreathBtn');
+  const qbLabel = document.getElementById('quickBreathLabel');
+  const qbHint = document.getElementById('quickBreathHint');
+
+  qbBtn.addEventListener('click', () => {
+    if (qbTimer) {
+      clearInterval(qbTimer);
+      qbTimer = null;
+      qbBtn.textContent = '시작';
+      qbLabel.textContent = '준비';
+      qbHint.textContent = '버튼을 눌러 4초 들이쉬고 6초 내쉬어요.';
+      return;
+    }
+    qbPhase = 'in';
+    qbSec = 4;
+    qbBtn.textContent = '멈춤';
+    const render = () => {
+      qbLabel.textContent = qbPhase === 'in' ? `들이쉬어요 (${qbSec}초)` : `길게 내쉬어요 (${qbSec}초)`;
+      qbHint.textContent = qbPhase === 'in' ? '코로 천천히 숨을 채워요.' : '입으로 어깨 힘을 빼며 비워요.';
+    };
+    render();
+    qbTimer = setInterval(() => {
+      qbSec -= 1;
+      if (qbSec <= 0) {
+        qbPhase = qbPhase === 'in' ? 'out' : 'in';
+        qbSec = qbPhase === 'in' ? 4 : 6;
+      }
+      render();
+    }, 1000);
+  });
+
+  // ===== TIPP Checklist (ephemeral toggle for tonight) =====
+  document.querySelectorAll('#tippList .check-item').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const checked = btn.classList.toggle('checked');
+      btn.querySelector('.check-dot').textContent = checked ? '✓' : '';
+    });
+  });
+
+  // ===== Safety Plan Text Fields (per-field key) =====
+  const planKeys = ['sp_step1', 'sp_step2', 'sp_step3', 'sp_step5', 'sp_step6', 'kindNote'];
+  planKeys.forEach(id => {
+    const el = document.getElementById(id);
+    if (!el) return;
+    const saved = localStorage.getItem(`plan:${id}`);
+    if (saved !== null) el.value = saved;
+    el.addEventListener('input', () => {
+      try { localStorage.setItem(`plan:${id}`, el.value); } catch {}
+    });
+  });
+
+  // ===== Trusted Contacts (per-contact key: trusted:<ts>) =====
+  const trustedNameEl = document.getElementById('trustedName');
+  const trustedPhoneEl = document.getElementById('trustedPhone');
+  const addTrustedBtn = document.getElementById('addTrustedBtn');
+  const trustedListEl = document.getElementById('trustedList');
+
+  function loadByPrefix(prefix) {
+    const arr = [];
+    for (let i = 0; i < localStorage.length; i++) {
+      const k = localStorage.key(i);
+      if (k && k.startsWith(prefix)) {
+        try {
+          const obj = JSON.parse(localStorage.getItem(k));
+          if (obj) arr.push({ key: k, ...obj });
+        } catch {}
+      }
+    }
+    arr.sort((a, b) => (b.ts || 0) - (a.ts || 0));
+    return arr;
+  }
+
+  function renderTrusted() {
+    const items = loadByPrefix('trusted:');
+    trustedListEl.innerHTML = '';
+    items.forEach(it => {
+      const row = document.createElement('div');
+      row.className = 'saved-row';
+      const main = document.createElement('div');
+      main.className = 'saved-row-main';
+      const s = document.createElement('strong');
+      s.textContent = it.name;
+      const p = document.createElement('span');
+      p.textContent = it.phone;
+      main.append(s, p);
+
+      const cleanTel = (it.phone || '').replace(/[^0-9+*#]/g, '');
+      const call = document.createElement('a');
+      call.className = 'mini-call';
+      call.href = `tel:${cleanTel}`;
+      call.textContent = '전화';
+
+      const del = document.createElement('button');
+      del.type = 'button';
+      del.className = 'del-btn';
+      del.textContent = '삭제';
+      del.addEventListener('click', () => {
+        localStorage.removeItem(it.key);
+        renderTrusted();
+      });
+
+      row.append(main, call, del);
+      trustedListEl.appendChild(row);
+    });
+    if (typeof renderShareQuickPick === 'function') renderShareQuickPick();
+    if (typeof renderHelpTrusted === 'function') renderHelpTrusted();
+  }
+
+  function renderHelpTrusted() {
+    const el = document.getElementById('helpTrustedList');
+    if (!el) return;
+    const items = loadByPrefix('trusted:');
+    el.innerHTML = '';
+    if (!items.length) {
+      const box = document.createElement('div');
+      box.style.cssText = 'font-size:0.86rem; color:var(--text-muted); padding:6px 0;';
+      box.textContent = '아직 저장된 개인 연락처가 없어요. ';
+      const go = document.createElement('button');
+      go.type = 'button';
+      go.className = 'btn ghost';
+      go.style.cssText = 'margin-top:8px; width:100%;';
+      go.textContent = '안전계획 4단계에서 연락처 추가하기';
+      go.addEventListener('click', () => switchTab('plan'));
+      el.append(box, go);
+      return;
+    }
+    items.forEach(it => {
+      const row = document.createElement('div');
+      row.className = 'hotline-item';
+      const info = document.createElement('div');
+      const name = document.createElement('strong');
+      name.textContent = it.name;
+      const phone = document.createElement('span');
+      phone.textContent = it.phone;
+      info.append(name, phone);
+
+      const cleanTel = (it.phone || '').replace(/[^0-9+*#]/g, '');
+      const call = document.createElement('a');
+      call.className = 'hotline-btn';
+      call.style.background = 'var(--safe-green)';
+      call.style.color = '#FFFFFF';
+      call.href = `tel:${cleanTel}`;
+      call.textContent = '전화 걸기';
+
+      row.append(info, call);
+      el.appendChild(row);
+    });
+  }
+
+  addTrustedBtn.addEventListener('click', () => {
+    const name = trustedNameEl.value.trim();
+    const phone = trustedPhoneEl.value.trim();
+    if (!name || !phone) return;
+    const ts = Date.now();
+    localStorage.setItem(`trusted:${ts}`, JSON.stringify({ name, phone, ts }));
+    trustedNameEl.value = '';
+    trustedPhoneEl.value = '';
+    renderTrusted();
+  });
+  renderTrusted();
+
+  // ===== Post-Step-6: Who I Shared With (shared:<ts>) =====
+  const shareQuickPickEl = document.getElementById('shareQuickPick');
+  const sharedWhoEl = document.getElementById('sharedWho');
+  const sharedHowEl = document.getElementById('sharedHow');
+  const addSharedBtn = document.getElementById('addSharedBtn');
+  const sharedListEl = document.getElementById('sharedList');
+
+  function renderShareQuickPick() {
+    if (!shareQuickPickEl) return;
+    const trusted = loadByPrefix('trusted:');
+    shareQuickPickEl.innerHTML = '';
+    trusted.forEach(t => {
+      const chip = document.createElement('button');
+      chip.type = 'button';
+      chip.className = 'theme-chip';
+      chip.style.flex = '0 0 auto';
+      chip.style.padding = '0 12px';
+      chip.textContent = t.name;
+      chip.addEventListener('click', () => {
+        sharedWhoEl.value = t.name;
+        sharedWhoEl.focus();
+      });
+      shareQuickPickEl.appendChild(chip);
+    });
+  }
+
+  function renderShared() {
+    if (!sharedListEl) return;
+    const items = loadByPrefix('shared:');
+    sharedListEl.innerHTML = '';
+    if (!items.length) {
+      const empty = document.createElement('div');
+      empty.style.cssText = 'font-size:0.83rem; color:var(--text-muted); padding:8px 2px;';
+      empty.textContent = '아직 기록이 없어요. 위 칸이나 4단계 사람 버튼을 눌러 연결해 보세요.';
+      sharedListEl.appendChild(empty);
+      return;
+    }
+    items.forEach(it => {
+      const row = document.createElement('div');
+      row.className = 'saved-row';
+      const main = document.createElement('div');
+      main.className = 'saved-row-main';
+      const s = document.createElement('strong');
+      s.textContent = it.who;
+      const p = document.createElement('span');
+      p.textContent = [it.when, it.how].filter(Boolean).join(' · ');
+      main.append(s, p);
+
+      const del = document.createElement('button');
+      del.type = 'button';
+      del.className = 'del-btn';
+      del.textContent = '삭제';
+      del.addEventListener('click', () => {
+        localStorage.removeItem(it.key);
+        renderShared();
+      });
+
+      row.append(main, del);
+      sharedListEl.appendChild(row);
+    });
+  }
+
+  if (addSharedBtn) {
+    addSharedBtn.addEventListener('click', () => {
+      const who = sharedWhoEl.value.trim();
+      const how = sharedHowEl.value.trim();
+      if (!who) return;
+      const now = new Date();
+      const when = `${now.getMonth()+1}/${now.getDate()} ${String(now.getHours()).padStart(2,'0')}:${String(now.getMinutes()).padStart(2,'0')}`;
+      const ts = now.getTime();
+      localStorage.setItem(`shared:${ts}`, JSON.stringify({ who, how, when, ts }));
+      sharedWhoEl.value = '';
+      sharedHowEl.value = '';
+      renderShared();
+    });
+  }
+
+  renderShareQuickPick();
+  renderShared();
+
+  // ===== Reasons to Live (per-item key: reason:<ts>) =====
+  const reasonInputEl = document.getElementById('reasonInput');
+  const addReasonBtn = document.getElementById('addReasonBtn');
+  const reasonListEl = document.getElementById('reasonList');
+
+  function renderReasons() {
+    const items = loadByPrefix('reason:');
+    reasonListEl.innerHTML = '';
+    items.forEach(it => {
+      const row = document.createElement('div');
+      row.className = 'saved-row';
+      const main = document.createElement('div');
+      main.className = 'saved-row-main';
+      const s = document.createElement('strong');
+      s.style.fontWeight = '500';
+      s.textContent = it.text;
+      main.appendChild(s);
+
+      const del = document.createElement('button');
+      del.type = 'button';
+      del.className = 'del-btn';
+      del.textContent = '삭제';
+      del.addEventListener('click', () => {
+        localStorage.removeItem(it.key);
+        renderReasons();
+      });
+      row.append(main, del);
+      reasonListEl.appendChild(row);
+    });
+  }
+
+  addReasonBtn.addEventListener('click', () => {
+    const text = reasonInputEl.value.trim();
+    if (!text) return;
+    const ts = Date.now();
+    localStorage.setItem(`reason:${ts}`, JSON.stringify({ text, ts }));
+    reasonInputEl.value = '';
+    renderReasons();
+    drawReasonCard();
+  });
+  renderReasons();
+
+  // ===== Reason Card / Wallpaper Canvas Generator =====
+  const canvas = document.getElementById('reasonCanvas');
+  const ctx = canvas.getContext('2d');
+  const downloadCardLink = document.getElementById('downloadCardLink');
+  const refreshCardBtn = document.getElementById('refreshCardBtn');
+  const printCardBtn = document.getElementById('printCardBtn');
+
+  let cardFormat = 'card'; // 'card' (90x50mm ratio) or 'wallpaper' (9:16)
+  let cardTheme = 'slate'; // 'slate', 'plum', 'ivory'
+
+  const themes = {
+    slate:       { bg1: '#18262B', bg2: '#101A1D', border: '#8FB9AA', title: '#EBC68A', text: '#F4F6F5', sub: '#B4C9C3', accent: '#8FB9AA', transparent: false },
+    plum:        { bg1: '#4A3E5C', bg2: '#2F263B', border: '#DFC394', title: '#F3E6CE', text: '#FAF6F0', sub: '#D3C7E0', accent: '#DFC394', transparent: false },
+    ivory:       { bg1: '#FCFAF6', bg2: '#F2ECE1', border: '#9E8B70', title: '#4A3E5C', text: '#26212E', sub: '#6A6175', accent: '#9E8B70', transparent: false },
+    transparent: { bg1: null,      bg2: null,      border: 'rgba(255,255,255,0.65)', title: '#FFF6E5', text: '#FFFFFF', sub: 'rgba(255,255,255,0.88)', accent: '#F3DFBE', transparent: true }
+  };
+
+  function wrapLines(text, maxWidth, font) {
+    ctx.font = font;
+    const result = [];
+    const paragraphs = String(text || '').split('\n');
+    paragraphs.forEach(para => {
+      const words = para.split(/\s+/).filter(Boolean);
+      if (!words.length) return;
+      let line = '';
+      for (const word of words) {
+        const test = line ? line + ' ' + word : word;
+        if (ctx.measureText(test).width <= maxWidth) {
+          line = test;
+        } else {
+          if (line) result.push(line);
+          if (ctx.measureText(word).width <= maxWidth) {
+            line = word;
+          } else {
+            let chunk = '';
+            for (const ch of word) {
+              if (ctx.measureText(chunk + ch).width <= maxWidth) chunk += ch;
+              else { result.push(chunk); chunk = ch; }
+            }
+            line = chunk;
+          }
+        }
+      }
+      if (line) result.push(line);
+    });
+    return result;
+  }
+
+  function drawReasonCard() {
+    const isWall = cardFormat === 'wallpaper';
+    const W = isWall ? 1080 : 1063; // 90x50mm @300dpi or 1080x1920 wallpaper
+    const H = isWall ? 1920 : 591;
+    canvas.width = W;
+    canvas.height = H;
+
+    const th = themes[cardTheme] || themes.slate;
+    const previewBox = canvas.parentElement;
+    if (previewBox) previewBox.classList.toggle('checker', !!th.transparent);
+
+    ctx.clearRect(0, 0, W, H);
+    if (!th.transparent) {
+      const grad = ctx.createLinearGradient(0, 0, W, H);
+      grad.addColorStop(0, th.bg1);
+      grad.addColorStop(1, th.bg2);
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, W, H);
+    }
+
+    if (th.transparent) {
+      ctx.shadowColor = 'rgba(0, 0, 0, 0.55)';
+      ctx.shadowBlur = isWall ? 12 : 7;
+      ctx.shadowOffsetY = 2;
+    } else {
+      ctx.shadowColor = 'transparent';
+      ctx.shadowBlur = 0;
+      ctx.shadowOffsetY = 0;
+    }
+
+    // Inner delicate border
+    const pad = isWall ? 64 : 34;
+    ctx.strokeStyle = th.border;
+    ctx.globalAlpha = 0.4;
+    ctx.lineWidth = isWall ? 3 : 2;
+    ctx.strokeRect(pad, pad, W - pad * 2, H - pad * 2);
+    ctx.globalAlpha = 1;
+
+    const innerW = W - pad * 2 - (isWall ? 96 : 84);
+    const leftX = pad + (isWall ? 48 : 42);
+    let y = pad + (isWall ? 150 : 72);
+
+    // Heading
+    ctx.fillStyle = th.title;
+    ctx.font = `600 ${isWall ? 52 : 31}px "Hahmlet", serif`;
+    ctx.textAlign = 'left';
+    ctx.fillText('나를 붙잡아 주는 것들', leftX, y);
+    y += isWall ? 34 : 20;
+
+    // Accent rule
+    ctx.fillStyle = th.accent;
+    ctx.fillRect(leftX, y, isWall ? 96 : 56, isWall ? 4 : 3);
+    y += isWall ? 76 : 46;
+
+    // Reasons list
+    const reasons = loadByPrefix('reason:').slice(0, isWall ? 8 : 5).map(r => r.text);
+    const displayReasons = reasons.length ? reasons : ['아직 적어 둔 이유가 없어요.', '살 이유 탭에서 작은 것부터 하나씩 적어 보세요.'];
+    ctx.fillStyle = th.text;
+    const bodySize = isWall ? 38 : 24;
+    const lineH = isWall ? 56 : 34;
+    const bodyFont = `400 ${bodySize}px "Pretendard", sans-serif`;
+
+    displayReasons.forEach(item => {
+      const lines = wrapLines('• ' + item, innerW, bodyFont).slice(0, isWall ? 3 : 2);
+      lines.forEach(ln => {
+        if (y < H - (isWall ? 420 : 185)) {
+          ctx.font = bodyFont;
+          ctx.fillText(ln, leftX, y);
+          y += lineH;
+        }
+      });
+      y += isWall ? 18 : 8;
+    });
+
+    // Kind note block
+    const kindText = (document.getElementById('kindNote')?.value || '').trim();
+    if (kindText) {
+      const noteY = H - (isWall ? 340 : 148);
+      ctx.fillStyle = th.title;
+      ctx.font = `500 ${isWall ? 34 : 21}px "Hahmlet", serif`;
+      const qLines = wrapLines('“' + kindText + '”', innerW, ctx.font).slice(0, 3);
+      qLines.forEach((ln, idx) => {
+        ctx.fillText(ln, leftX, noteY + idx * (isWall ? 48 : 29));
+      });
+    }
+
+    // Bottom hotline & signature
+    ctx.fillStyle = th.sub;
+    ctx.font = `500 ${isWall ? 28 : 17}px "Pretendard", sans-serif`;
+    ctx.textAlign = 'left';
+    ctx.fillText('24시간 자살예방상담전화 109', leftX, H - pad - (isWall ? 54 : 26));
+    ctx.textAlign = 'right';
+    ctx.fillText('심리상담센터 리나온 · 곁에', W - pad - (isWall ? 48 : 42), H - pad - (isWall ? 54 : 26));
+    ctx.textAlign = 'left';
+    ctx.shadowColor = 'transparent';
+    ctx.shadowBlur = 0;
+    ctx.shadowOffsetY = 0;
+
+    try {
+      const url = canvas.toDataURL('image/png');
+      downloadCardLink.href = url;
+      const suffix = th.transparent ? '-transparent' : '';
+      downloadCardLink.download = (isWall ? 'my-reasons-wallpaper' : 'my-reasons-card') + suffix + '.png';
+    } catch {}
+  }
+
+  document.querySelectorAll('#cardFormatRow .theme-chip').forEach(btn => {
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('#cardFormatRow .theme-chip').forEach(b => b.classList.remove('selected'));
+      btn.classList.add('selected');
+      cardFormat = btn.dataset.format;
+      drawReasonCard();
+    });
+  });
+
+  document.querySelectorAll('#cardThemeRow .theme-chip').forEach(btn => {
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('#cardThemeRow .theme-chip').forEach(b => b.classList.remove('selected'));
+      btn.classList.add('selected');
+      cardTheme = btn.dataset.theme;
+      drawReasonCard();
+    });
+  });
+
+  const kindNoteInput = document.getElementById('kindNote');
+  if (kindNoteInput) kindNoteInput.addEventListener('input', drawReasonCard);
+  if (refreshCardBtn) refreshCardBtn.addEventListener('click', drawReasonCard);
+  if (printCardBtn) {
+    printCardBtn.addEventListener('click', () => {
+      drawReasonCard();
+      window.print();
+    });
+  }
+
+  // Update preview whenever deleting a reason item
+  const origRenderReasons = renderReasons;
+  renderReasons = function() {
+    origRenderReasons();
+    if (typeof drawReasonCard === 'function') drawReasonCard();
+  };
+
+  drawReasonCard();
+})();
+</script>
+</body>
+</html>
