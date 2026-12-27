@@ -732,6 +732,7 @@
         <button type="button" class="chip" data-min="0">계속</button>
       </div>
       <p class="breath-cycles" id="sleepTimerStatus" style="margin-top:10px;"></p>
+      <audio id="bgAudio" preload="none" loop playsinline webkit-playsinline style="display:none" aria-hidden="true"></audio>
     </div>
 
     <div class="gentle-tip">
@@ -1019,42 +1020,63 @@
     });
   });
 
-  // ===== TAB 1: Gentle synthesized sleep audio =====
-  let audioCtx = null;
-  let audioNodes = [];
-  let dropTimer = null;
-  let masterGain = null;
-  let mediaDest = null;
-  let bgAudioEl = null;
-  let currentSound = 'off';
-  let timerMinutes = 10;
-  let sleepCountdown = null;
-  let sleepEndAt = 0;
-
+  // ===== TAB 1: Sleep sounds — plain <audio loop> MP3 playback =====
+  // A real MP3 played through a single <audio loop playsinline> element, the same way a music
+  // app plays a track. Mobile browsers keep this playing while the screen is off or locked
+  // (unlike live Web Audio synthesis), and the lock screen / notification gets MediaSession controls.
+  // AUDIO_BASE points at the folder that holds rain.mp3, wave.mp3, wind.mp3, brown.mp3.
+  const AUDIO_BASE = './audio/';
+  const SOUND_FILES = {
+    rain: 'rain.mp3',
+    wave: 'wave.mp3',
+    wind: 'wind.mp3',
+    brown: 'brown.mp3'
+  };
   const SOUND_LABELS = {
     rain: '빗소리',
     wave: '파도소리',
     wind: '밤바람',
     brown: '브라운 노이즈'
   };
+  const FADE_MS = 15000; // 타이머 종료 전 마지막 15초 페이드아웃
 
-  function ensureBgAudioEl() {
-    if (!bgAudioEl) {
-      bgAudioEl = document.createElement('audio');
-      bgAudioEl.setAttribute('playsinline', '');
-      bgAudioEl.setAttribute('webkit-playsinline', '');
-      bgAudioEl.preload = 'auto';
-      bgAudioEl.style.display = 'none';
-      document.body.appendChild(bgAudioEl);
-    }
-    return bgAudioEl;
+  const bgAudio = document.getElementById('bgAudio');
+  const volInput = document.getElementById('soundVol');
+  const volText = document.getElementById('soundVolText');
+  const timerStatusEl = document.getElementById('sleepTimerStatus');
+
+  let currentSound = 'off';
+  let loadedKind = null;
+  let timerMinutes = 10;
+  let sleepCountdown = null;
+  let sleepEndAt = 0;
+  let fadeRatio = 1;
+
+  function baseVolume() {
+    return Math.min(1, Math.max(0, Number(volInput.value) / 100));
+  }
+
+  function applyVolume() {
+    // 화면이 꺼져도 음량이 유지되도록 요소 자체의 volume을 조절한다.
+    try { bgAudio.volume = Math.min(1, Math.max(0, baseVolume() * fadeRatio)); } catch {}
+  }
+
+  function setSoundChip(kind) {
+    document.querySelectorAll('#soundChips .chip').forEach(x => {
+      x.classList.toggle('selected', x.dataset.sound === kind);
+    });
+  }
+
+  function setMediaSessionState(state) {
+    if (!('mediaSession' in navigator)) return;
+    try { navigator.mediaSession.playbackState = state; } catch {}
   }
 
   function updateMediaSession(kind) {
     if (!('mediaSession' in navigator)) return;
     try {
       if (kind === 'off') {
-        navigator.mediaSession.playbackState = 'none';
+        setMediaSessionState('none');
         return;
       }
       if (typeof MediaMetadata !== 'undefined') {
@@ -1064,266 +1086,92 @@
           album: '불면 수면케어'
         });
       }
-      navigator.mediaSession.playbackState = 'playing';
+      setMediaSessionState('playing');
+    } catch {}
+  }
+
+  // 잠금화면·알림창의 재생/일시정지/정지 버튼
+  if ('mediaSession' in navigator) {
+    try {
       navigator.mediaSession.setActionHandler('play', () => {
         if (currentSound !== 'off') {
-          if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume().catch(() => {});
-          if (bgAudioEl) bgAudioEl.play().catch(() => {});
-          navigator.mediaSession.playbackState = 'playing';
+          const p = bgAudio.play();
+          if (p && typeof p.catch === 'function') p.catch(() => {});
         }
       });
       navigator.mediaSession.setActionHandler('pause', () => {
-        stopAudio();
-        currentSound = 'off';
-        document.querySelectorAll('#soundChips .chip').forEach(x => {
-          x.classList.toggle('selected', x.dataset.sound === 'off');
-        });
+        if (currentSound !== 'off') bgAudio.pause();
       });
       navigator.mediaSession.setActionHandler('stop', () => {
         stopAudio();
         currentSound = 'off';
-        document.querySelectorAll('#soundChips .chip').forEach(x => {
-          x.classList.toggle('selected', x.dataset.sound === 'off');
-        });
+        setSoundChip('off');
       });
     } catch {}
   }
 
-  document.addEventListener('visibilitychange', () => {
-    if (currentSound !== 'off') {
-      try {
-        if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume().catch(() => {});
-        if (bgAudioEl && bgAudioEl.paused) bgAudioEl.play().catch(() => {});
-      } catch {}
-    }
+  bgAudio.addEventListener('play', () => setMediaSessionState('playing'));
+  bgAudio.addEventListener('pause', () => {
+    if (currentSound !== 'off' && !bgAudio.ended) setMediaSessionState('paused');
   });
-
-  const volInput = document.getElementById('soundVol');
-  const volText = document.getElementById('soundVolText');
-  const timerStatusEl = document.getElementById('sleepTimerStatus');
-
-  function stopAudio() {
-    if (dropTimer) {
-      clearInterval(dropTimer);
-      dropTimer = null;
-    }
-    audioNodes.forEach(n => {
-      try { if (typeof n.stop === 'function') n.stop(); } catch {}
-      try { n.disconnect(); } catch {}
-    });
-    audioNodes = [];
-    if (bgAudioEl) {
-      try { bgAudioEl.pause(); } catch {}
-      try { bgAudioEl.srcObject = null; } catch {}
-    }
-    mediaDest = null;
+  bgAudio.addEventListener('error', () => {
+    if (currentSound === 'off') return;
     if (sleepCountdown) {
       clearInterval(sleepCountdown);
       sleepCountdown = null;
     }
-    timerStatusEl.textContent = '';
+    setMediaSessionState('none');
+    timerStatusEl.textContent = '소리를 불러오지 못했어요. 잠시 후 다시 시도하거나 다른 소리를 골라 주세요.';
+  });
+
+  function stopAudio() {
+    fadeRatio = 1;
+    if (sleepCountdown) {
+      clearInterval(sleepCountdown);
+      sleepCountdown = null;
+    }
+    try { bgAudio.pause(); } catch {}
+    try { bgAudio.currentTime = 0; } catch {}
     updateMediaSession('off');
   }
 
-  function makeNoiseBuffer(ctx, type) {
-    const len = ctx.sampleRate * 4;
-    const buf = ctx.createBuffer(1, len, ctx.sampleRate);
-    const d = buf.getChannelData(0);
-    if (type === 'white') {
-      for (let i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
-    } else if (type === 'pink') {
-      let b0 = 0, b1 = 0, b2 = 0, b3 = 0, b4 = 0, b5 = 0, b6 = 0;
-      for (let i = 0; i < len; i++) {
-        const w = Math.random() * 2 - 1;
-        b0 = 0.99886 * b0 + w * 0.0555179;
-        b1 = 0.99332 * b1 + w * 0.0750759;
-        b2 = 0.96900 * b2 + w * 0.1538520;
-        b3 = 0.86650 * b3 + w * 0.3104856;
-        b4 = 0.55000 * b4 + w * 0.5329522;
-        b5 = -0.7616 * b5 - w * 0.0168980;
-        d[i] = (b0 + b1 + b2 + b3 + b4 + b5 + b6 + w * 0.5362) * 0.07;
-        b6 = w * 0.115926;
-      }
-    } else {
-      // brown
-      let last = 0;
-      for (let i = 0; i < len; i++) {
-        const w = Math.random() * 2 - 1;
-        d[i] = (last + 0.025 * w) / 1.025;
-        last = d[i];
-        d[i] *= 2.8;
-      }
-    }
-    return buf;
-  }
-
-  function startAudio(kind) {
-    stopAudio();
-    if (kind === 'off') return;
-    const AC = window.AudioContext || window.webkitAudioContext;
-    if (!AC) {
-      timerStatusEl.textContent = '이 기기에서는 합성 소리를 재생할 수 없어요.';
+  function playSound(kind) {
+    if (!SOUND_FILES[kind]) {
+      stopAudio();
+      currentSound = 'off';
+      setSoundChip('off');
+      scheduleFadeTimer();
       return;
     }
-    if (!audioCtx) audioCtx = new AC();
-    if (audioCtx.state === 'suspended') audioCtx.resume().catch(() => {});
+    if (sleepCountdown) {
+      clearInterval(sleepCountdown);
+      sleepCountdown = null;
+    }
+    fadeRatio = 1;
+    currentSound = kind;
     try {
       if (navigator.audioSession) navigator.audioSession.type = 'playback';
     } catch {}
 
-    masterGain = audioCtx.createGain();
-    const vol = (Number(volInput.value) / 100) * 0.32;
-    masterGain.gain.value = vol;
-
-    // Route synthesized audio through a real <audio> element via MediaStreamDestination
-    // so mobile browsers treat it as active media playback and keep playing with screen off.
-    let routedToMedia = false;
-    if (typeof audioCtx.createMediaStreamDestination === 'function') {
-      try {
-        mediaDest = audioCtx.createMediaStreamDestination();
-        masterGain.connect(mediaDest);
-        const el = ensureBgAudioEl();
-        el.srcObject = mediaDest.stream;
-        el.volume = 1;
-        const p = el.play();
-        if (p && typeof p.catch === 'function') {
-          p.catch(() => {
-            try { masterGain.connect(audioCtx.destination); } catch {}
-          });
-        }
-        routedToMedia = true;
-      } catch {}
-    }
-    if (!routedToMedia) {
-      masterGain.connect(audioCtx.destination);
-    }
-    audioNodes.push(masterGain);
-    updateMediaSession(kind);
-
-    if (kind === 'rain') {
-      // Crisp rain hiss + soft random raindrop ticks
-      const src = audioCtx.createBufferSource();
-      src.buffer = makeNoiseBuffer(audioCtx, 'white');
-      src.loop = true;
-
-      const hp = audioCtx.createBiquadFilter();
-      hp.type = 'highpass';
-      hp.frequency.value = 1100;
-
-      const lp = audioCtx.createBiquadFilter();
-      lp.type = 'lowpass';
-      lp.frequency.value = 5200;
-
-      const rg = audioCtx.createGain();
-      rg.gain.value = 0.28;
-
-      src.connect(hp);
-      hp.connect(lp);
-      lp.connect(rg);
-      rg.connect(masterGain);
-      src.start();
-      audioNodes.push(src, hp, lp, rg);
-
-      dropTimer = setInterval(() => {
-        if (!audioCtx || !masterGain || currentSound !== 'rain') return;
-        const osc = audioCtx.createOscillator();
-        const dg = audioCtx.createGain();
-        osc.type = 'sine';
-        const f = 900 + Math.random() * 1600;
-        osc.frequency.setValueAtTime(f, audioCtx.currentTime);
-        osc.frequency.exponentialRampToValueAtTime(f * 0.55, audioCtx.currentTime + 0.06);
-        dg.gain.setValueAtTime(0.0001, audioCtx.currentTime);
-        dg.gain.linearRampToValueAtTime(0.07 + Math.random() * 0.08, audioCtx.currentTime + 0.008);
-        dg.gain.exponentialRampToValueAtTime(0.0001, audioCtx.currentTime + 0.08);
-        osc.connect(dg);
-        dg.connect(masterGain);
-        osc.start();
-        osc.stop(audioCtx.currentTime + 0.09);
-      }, 170);
-    } else if (kind === 'wave') {
-      // Distinct 8-second rolling ocean surge (quiet -> crash -> recede)
-      const src = audioCtx.createBufferSource();
-      src.buffer = makeNoiseBuffer(audioCtx, 'pink');
-      src.loop = true;
-
-      const lp = audioCtx.createBiquadFilter();
-      lp.type = 'lowpass';
-      lp.frequency.value = 480;
-
-      const swell = audioCtx.createGain();
-      swell.gain.value = 0.52;
-
-      const lfo = audioCtx.createOscillator();
-      lfo.type = 'sine';
-      lfo.frequency.value = 0.125; // 8s wave
-
-      const ampMod = audioCtx.createGain();
-      ampMod.gain.value = 0.46; // deep dynamic swell (0.06 ~ 0.98)
-
-      const freqMod = audioCtx.createGain();
-      freqMod.gain.value = 390; // sweeps 90Hz ~ 870Hz
-
-      lfo.connect(ampMod);
-      ampMod.connect(swell.gain);
-      lfo.connect(freqMod);
-      freqMod.connect(lp.frequency);
-
-      src.connect(lp);
-      lp.connect(swell);
-      swell.connect(masterGain);
-      src.start();
-      lfo.start();
-      audioNodes.push(src, lp, swell, lfo, ampMod, freqMod);
-    } else if (kind === 'wind') {
-      // Soft, warm night breeze (no sharp winter whistling)
-      const src = audioCtx.createBufferSource();
-      src.buffer = makeNoiseBuffer(audioCtx, 'pink');
-      src.loop = true;
-
-      const bp = audioCtx.createBiquadFilter();
-      bp.type = 'bandpass';
-      bp.frequency.value = 340;
-      bp.Q.value = 1.1;
-
-      const gust = audioCtx.createOscillator();
-      gust.type = 'sine';
-      gust.frequency.value = 0.09;
-
-      const gustFreq = audioCtx.createGain();
-      gustFreq.gain.value = 95; // gentle drift 245Hz ~ 435Hz
-
-      const wg = audioCtx.createGain();
-      wg.gain.value = 0.85;
-
-      gust.connect(gustFreq);
-      gustFreq.connect(bp.frequency);
-
-      src.connect(bp);
-      bp.connect(wg);
-      wg.connect(masterGain);
-      src.start();
-      gust.start();
-      audioNodes.push(src, bp, gust, gustFreq, wg);
+    if (loadedKind !== kind) {
+      loadedKind = kind;
+      bgAudio.src = AUDIO_BASE + SOUND_FILES[kind];
     } else {
-      // Deep, warm, steady brown noise
-      const src = audioCtx.createBufferSource();
-      src.buffer = makeNoiseBuffer(audioCtx, 'brown');
-      src.loop = true;
-
-      const lp = audioCtx.createBiquadFilter();
-      lp.type = 'lowpass';
-      lp.frequency.value = 280;
-
-      const bg = audioCtx.createGain();
-      bg.gain.value = 0.95;
-
-      src.connect(lp);
-      lp.connect(bg);
-      bg.connect(masterGain);
-      src.start();
-      audioNodes.push(src, lp, bg);
+      try { bgAudio.currentTime = 0; } catch {}
     }
-
+    applyVolume();
+    const p = bgAudio.play();
+    if (p && typeof p.catch === 'function') {
+      p.catch(err => {
+        if (err && err.name === 'AbortError') return; // 다른 소리로 빠르게 바꿀 때 생기는 중단은 무시
+        if (err && err.name === 'NotAllowedError') {
+          timerStatusEl.textContent = '소리를 시작하지 못했어요. 화면을 한 번 누른 뒤 다시 골라 주세요.';
+        } else {
+          timerStatusEl.textContent = '소리를 불러오지 못했어요. 잠시 후 다시 시도하거나 다른 소리를 골라 주세요.';
+        }
+      });
+    }
+    updateMediaSession(kind);
     scheduleFadeTimer();
   }
 
@@ -1337,6 +1185,8 @@
       return;
     }
     if (timerMinutes <= 0) {
+      fadeRatio = 1;
+      applyVolume();
       timerStatusEl.textContent = '계속 재생 중이에요. 직접 끌 때까지 이어집니다.';
       return;
     }
@@ -1346,30 +1196,33 @@
       if (rem <= 0) {
         stopAudio();
         currentSound = 'off';
-        document.querySelectorAll('#soundChips .chip').forEach(x => {
-          x.classList.toggle('selected', x.dataset.sound === 'off');
-        });
+        setSoundChip('off');
         timerStatusEl.textContent = '타이머가 끝나 소리를 조용히 껐어요.';
         return;
       }
-      if (rem < 15000 && masterGain && audioCtx) {
-        const ratio = Math.max(0, rem / 15000);
-        masterGain.gain.setValueAtTime((Number(volInput.value) / 100) * 0.25 * ratio, audioCtx.currentTime);
-      }
+      fadeRatio = rem < FADE_MS ? Math.max(0, rem / FADE_MS) : 1;
+      applyVolume();
       const mm = Math.floor(rem / 60000);
       const ss = String(Math.floor((rem % 60000) / 1000)).padStart(2, '0');
       timerStatusEl.textContent = `${mm}:${ss} 뒤 부드럽게 꺼집니다.`;
     };
     tick();
-    sleepCountdown = setInterval(tick, 1000);
+    sleepCountdown = setInterval(tick, 250);
   }
 
   document.querySelectorAll('#soundChips .chip').forEach(ch => {
     ch.addEventListener('click', () => {
-      document.querySelectorAll('#soundChips .chip').forEach(x => x.classList.remove('selected'));
-      ch.classList.add('selected');
-      currentSound = ch.dataset.sound;
-      startAudio(currentSound);
+      const kind = ch.dataset.sound;
+      if (kind === 'off') {
+        stopAudio();
+        currentSound = 'off';
+        setSoundChip('off');
+        timerStatusEl.textContent = '';
+        return;
+      }
+      if (kind === currentSound && !bgAudio.paused) return; // 이미 그 소리가 나오는 중
+      setSoundChip(kind);
+      playSound(kind);
     });
   });
 
@@ -1384,10 +1237,10 @@
 
   volInput.addEventListener('input', () => {
     volText.textContent = `${volInput.value}%`;
-    if (masterGain && audioCtx) {
-      masterGain.gain.setValueAtTime((Number(volInput.value) / 100) * 0.25, audioCtx.currentTime);
-    }
+    applyVolume();
   });
+
+  applyVolume();
 
   // ===== TAB 2: Thought Dump (one key per item: thought:<ts>) =====
   const thoughtInput = document.getElementById('thoughtInput');
