@@ -1024,10 +1024,79 @@
   let audioNodes = [];
   let dropTimer = null;
   let masterGain = null;
+  let mediaDest = null;
+  let bgAudioEl = null;
   let currentSound = 'off';
   let timerMinutes = 10;
   let sleepCountdown = null;
   let sleepEndAt = 0;
+
+  const SOUND_LABELS = {
+    rain: '빗소리',
+    wave: '파도소리',
+    wind: '밤바람',
+    brown: '브라운 노이즈'
+  };
+
+  function ensureBgAudioEl() {
+    if (!bgAudioEl) {
+      bgAudioEl = document.createElement('audio');
+      bgAudioEl.setAttribute('playsinline', '');
+      bgAudioEl.setAttribute('webkit-playsinline', '');
+      bgAudioEl.preload = 'auto';
+      bgAudioEl.style.display = 'none';
+      document.body.appendChild(bgAudioEl);
+    }
+    return bgAudioEl;
+  }
+
+  function updateMediaSession(kind) {
+    if (!('mediaSession' in navigator)) return;
+    try {
+      if (kind === 'off') {
+        navigator.mediaSession.playbackState = 'none';
+        return;
+      }
+      if (typeof MediaMetadata !== 'undefined') {
+        navigator.mediaSession.metadata = new MediaMetadata({
+          title: `밤의 쉼 · ${SOUND_LABELS[kind] || '수면 소리'}`,
+          artist: '심리상담센터 리나온',
+          album: '불면 수면케어'
+        });
+      }
+      navigator.mediaSession.playbackState = 'playing';
+      navigator.mediaSession.setActionHandler('play', () => {
+        if (currentSound !== 'off') {
+          if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume().catch(() => {});
+          if (bgAudioEl) bgAudioEl.play().catch(() => {});
+          navigator.mediaSession.playbackState = 'playing';
+        }
+      });
+      navigator.mediaSession.setActionHandler('pause', () => {
+        stopAudio();
+        currentSound = 'off';
+        document.querySelectorAll('#soundChips .chip').forEach(x => {
+          x.classList.toggle('selected', x.dataset.sound === 'off');
+        });
+      });
+      navigator.mediaSession.setActionHandler('stop', () => {
+        stopAudio();
+        currentSound = 'off';
+        document.querySelectorAll('#soundChips .chip').forEach(x => {
+          x.classList.toggle('selected', x.dataset.sound === 'off');
+        });
+      });
+    } catch {}
+  }
+
+  document.addEventListener('visibilitychange', () => {
+    if (currentSound !== 'off') {
+      try {
+        if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume().catch(() => {});
+        if (bgAudioEl && bgAudioEl.paused) bgAudioEl.play().catch(() => {});
+      } catch {}
+    }
+  });
 
   const volInput = document.getElementById('soundVol');
   const volText = document.getElementById('soundVolText');
@@ -1043,11 +1112,17 @@
       try { n.disconnect(); } catch {}
     });
     audioNodes = [];
+    if (bgAudioEl) {
+      try { bgAudioEl.pause(); } catch {}
+      try { bgAudioEl.srcObject = null; } catch {}
+    }
+    mediaDest = null;
     if (sleepCountdown) {
       clearInterval(sleepCountdown);
       sleepCountdown = null;
     }
     timerStatusEl.textContent = '';
+    updateMediaSession('off');
   }
 
   function makeNoiseBuffer(ctx, type) {
@@ -1092,12 +1167,38 @@
     }
     if (!audioCtx) audioCtx = new AC();
     if (audioCtx.state === 'suspended') audioCtx.resume().catch(() => {});
+    try {
+      if (navigator.audioSession) navigator.audioSession.type = 'playback';
+    } catch {}
 
     masterGain = audioCtx.createGain();
     const vol = (Number(volInput.value) / 100) * 0.32;
     masterGain.gain.value = vol;
-    masterGain.connect(audioCtx.destination);
+
+    // Route synthesized audio through a real <audio> element via MediaStreamDestination
+    // so mobile browsers treat it as active media playback and keep playing with screen off.
+    let routedToMedia = false;
+    if (typeof audioCtx.createMediaStreamDestination === 'function') {
+      try {
+        mediaDest = audioCtx.createMediaStreamDestination();
+        masterGain.connect(mediaDest);
+        const el = ensureBgAudioEl();
+        el.srcObject = mediaDest.stream;
+        el.volume = 1;
+        const p = el.play();
+        if (p && typeof p.catch === 'function') {
+          p.catch(() => {
+            try { masterGain.connect(audioCtx.destination); } catch {}
+          });
+        }
+        routedToMedia = true;
+      } catch {}
+    }
+    if (!routedToMedia) {
+      masterGain.connect(audioCtx.destination);
+    }
     audioNodes.push(masterGain);
+    updateMediaSession(kind);
 
     if (kind === 'rain') {
       // Crisp rain hiss + soft random raindrop ticks
