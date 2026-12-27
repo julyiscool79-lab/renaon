@@ -1132,6 +1132,7 @@
     }
     try { bgAudio.pause(); } catch {}
     try { bgAudio.currentTime = 0; } catch {}
+    applyVolume();
     updateMediaSession('off');
   }
 
